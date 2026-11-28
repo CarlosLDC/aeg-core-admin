@@ -19,7 +19,7 @@ export function canAccessPanel(role: Role): boolean {
 
 export function userPortalAccessLabel(role: Role): string {
   if (role === "SENIAT") return "Solo libro fiscal";
-  if (role === "FINANCE") return "Panel (órdenes y pagos)";
+  if (role === "FINANCE") return "Panel comercial (cobranza, órdenes y pagos)";
   if (isServiceCenterStaffRole(role)) {
     return "Solo libro fiscal (operaciones de campo)";
   }
@@ -32,6 +32,9 @@ export function userDistributorDisplayLabel(
 ): string {
   if (roleHasGlobalScope(role)) {
     return role === "SENIAT" ? "Global (auditoría)" : "Global (administrador)";
+  }
+  if (role === "FINANCE") {
+    return "Global (comercial)";
   }
   if (isServiceCenterStaffRole(role)) {
     return "Centro de servicio";

@@ -13,6 +13,7 @@ import { DashboardRecentPrinters } from "@/components/dashboard/dashboard-recent
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { DashboardWelcome } from "@/components/dashboard/dashboard-welcome";
 import { DistributorSalesChart } from "@/components/dashboard/distributor-sales-chart";
+import { FinanceDashboard } from "@/components/dashboard/finance-dashboard";
 import { PrintersOverviewChart } from "@/components/dashboard/printers-overview-chart";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -47,6 +48,15 @@ function iconForStat(stat: DashboardStat): LucideIcon {
 }
 
 export function DashboardManager() {
+  const { user } = useAuth();
+  if (!user) return null;
+  if (user.role === "FINANCE") {
+    return <FinanceDashboard />;
+  }
+  return <OperationalDashboardManager />;
+}
+
+function OperationalDashboardManager() {
   const { user } = useAuth();
   const { scope, catalogRoles, loading: scopeLoading } = useCompanyScope();
   const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);

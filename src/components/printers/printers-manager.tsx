@@ -264,6 +264,31 @@ export function PrintersManager() {
     CommercialInvoiceCollectionStatus | "SIN_FACTURA" | "all"
   >("/printers", "facturaCobro", "all");
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const statusParam = params.get("status");
+    const facturaCobroParam = params.get("facturaCobro");
+
+    if (
+      statusParam &&
+      (PRINTER_STATUSES as readonly string[]).includes(statusParam)
+    ) {
+      setStatusFilter(statusParam as PrinterStatus);
+    }
+    if (
+      facturaCobroParam === "SIN_FACTURA" ||
+      (facturaCobroParam &&
+        (COMMERCIAL_INVOICE_COLLECTION_STATUSES as readonly string[]).includes(
+          facturaCobroParam,
+        ))
+    ) {
+      setInvoiceStatusFilter(
+        facturaCobroParam as CommercialInvoiceCollectionStatus | "SIN_FACTURA",
+      );
+    }
+  }, [setInvoiceStatusFilter, setStatusFilter]);
+
   const distributorStatusFilterOptions = useMemo(
     () => [
       filterAllOption("Todas"),

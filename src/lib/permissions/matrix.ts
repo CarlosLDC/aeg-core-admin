@@ -3,6 +3,7 @@ import type { Role } from "@/types/user";
 
 const ADMIN_ONLY = ["ADMIN"] as const;
 const DISTRIBUTOR_PANEL = ["ADMIN", "DISTRIBUTOR"] as const;
+const FINANCE_READ_PANEL = ["ADMIN", "DISTRIBUTOR", "FINANCE"] as const;
 const SEAL_WRITE = ["ADMIN", "DISTRIBUTOR"] as const;
 const ANNUAL_INSPECTION_WRITE = [
   "ADMIN",
@@ -23,22 +24,22 @@ const TOOLS_READ = [
 /** Fuente única de verdad — mantener en sync con docs/permissions-matrix.md */
 export const PERMISSION_MATRIX: PermissionMatrix = {
   dashboard: {
-    read: DISTRIBUTOR_PANEL,
+    read: FINANCE_READ_PANEL,
   },
   companies: {
-    read: DISTRIBUTOR_PANEL,
+    read: FINANCE_READ_PANEL,
     create: DISTRIBUTOR_PANEL,
     update: DISTRIBUTOR_PANEL,
     delete: ADMIN_ONLY,
   },
   branches: {
-    read: DISTRIBUTOR_PANEL,
+    read: FINANCE_READ_PANEL,
     create: DISTRIBUTOR_PANEL,
     update: DISTRIBUTOR_PANEL,
     delete: ADMIN_ONLY,
   },
   printers: {
-    read: DISTRIBUTOR_PANEL,
+    read: FINANCE_READ_PANEL,
     create: ADMIN_ONLY,
     update: ADMIN_ONLY,
     delete: ADMIN_ONLY,

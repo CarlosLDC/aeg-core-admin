@@ -21,16 +21,27 @@ export function postLoginRedirectPath(
     return FISCAL_BOOK_ENTRY_PATH;
   }
   if (role === "FINANCE") {
-    const safe = getSafeRedirectPath(raw, "/commercial-invoices");
-    if (
-      safe === "/commercial-invoices" ||
-      safe.startsWith("/commercial-invoices/") ||
-      safe === "/commercial-payments" ||
-      safe.startsWith("/commercial-payments/")
-    ) {
-      return safe;
+    const safe = getSafeRedirectPath(raw, "/");
+    try {
+      const { pathname } = new URL(safe, "https://internal.invalid");
+      if (
+        pathname === "/" ||
+        pathname === "/commercial-invoices" ||
+        pathname.startsWith("/commercial-invoices/") ||
+        pathname === "/commercial-payments" ||
+        pathname.startsWith("/commercial-payments/") ||
+        pathname === "/branches" ||
+        pathname.startsWith("/branches/") ||
+        pathname === "/printers" ||
+        pathname.startsWith("/printers/") ||
+        pathname.startsWith("/companies/")
+      ) {
+        return safe;
+      }
+    } catch {
+      return "/";
     }
-    return "/commercial-invoices";
+    return "/";
   }
   return getSafeRedirectPath(raw);
 }

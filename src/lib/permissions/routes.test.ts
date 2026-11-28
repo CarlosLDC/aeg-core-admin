@@ -98,10 +98,32 @@ describe("route permissions", () => {
     expect(canAccessRoute("ADMIN", "/commercial-payments")).toBe(true);
     expect(canAccessRoute("DISTRIBUTOR", "/commercial-invoices")).toBe(false);
     expect(canAccessRoute("DISTRIBUTOR", "/commercial-payments")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/")).toBe(true);
     expect(canAccessRoute("FINANCE", "/commercial-invoices")).toBe(true);
     expect(canAccessRoute("FINANCE", "/commercial-payments")).toBe(true);
-    expect(canAccessRoute("FINANCE", "/printers")).toBe(false);
-    expect(defaultPathForRole("FINANCE")).toBe("/commercial-invoices");
+    expect(canAccessRoute("FINANCE", "/branches")).toBe(true);
+    expect(canAccessRoute("FINANCE", "/branches/99")).toBe(true);
+    expect(canAccessRoute("FINANCE", "/printers")).toBe(true);
+    expect(canAccessRoute("FINANCE", "/printers/1")).toBe(true);
+    expect(canAccessRoute("FINANCE", "/companies/42")).toBe(true);
+    expect(canAccessRoute("FINANCE", "/tools")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/users")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/seals")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/settings")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/settings/permissions")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/printer-models")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/firmware-versions")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/software")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/technical-services")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/annual-inspections")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/abnormalities")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/remoto")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/fiscalizacion")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/reviews")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/client-transfers")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/contracts")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/clients")).toBe(false);
+    expect(defaultPathForRole("FINANCE")).toBe("/");
   });
 
   it("blocks service center staff from panel routes", () => {

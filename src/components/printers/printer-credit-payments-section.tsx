@@ -46,12 +46,14 @@ import type { PrinterCreditSummaryResponse } from "@/types/printer-credit";
 type PrinterCreditPaymentsSectionProps = {
   printer: PrinterResponse;
   isAdmin: boolean;
+  canReadCommercialInvoices?: boolean;
   onPrinterUpdated: () => Promise<void> | void;
 };
 
 export function PrinterCreditPaymentsSection({
   printer,
   isAdmin,
+  canReadCommercialInvoices = false,
   onPrinterUpdated,
 }: PrinterCreditPaymentsSectionProps) {
   const toast = useToast();
@@ -385,7 +387,7 @@ export function PrinterCreditPaymentsSection({
                 Orden vinculada
               </h3>
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                {isAdmin ? (
+                {isAdmin || canReadCommercialInvoices ? (
                   <Link
                     href={commercialInvoicePath(invoiceId)}
                     className="font-mono font-medium text-accent hover:underline"
@@ -406,6 +408,16 @@ export function PrinterCreditPaymentsSection({
                   />
                 ) : null}
               </div>
+              {!isAdmin && canReadCommercialInvoices ? (
+                <p className="text-xs text-muted">
+                  <Link
+                    href={commercialInvoicePath(invoiceId)}
+                    className="font-medium text-accent hover:underline"
+                  >
+                    Gestionar en la orden →
+                  </Link>
+                </p>
+              ) : null}
               {isSharedInvoice ? (
                 <p className="text-xs text-muted">
                   Factura compartida con {invoicePrinterCount} impresoras; los

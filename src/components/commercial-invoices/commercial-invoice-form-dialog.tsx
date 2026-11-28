@@ -355,7 +355,7 @@ function CommercialInvoiceFormDialogContent({
               saving={saving}
               submitDisabled={catalogLoading}
               onClose={onClose}
-              createLabel="Crear factura"
+              createLabel="Crear orden"
               saveLabel="Guardar cambios"
             />
           </div>

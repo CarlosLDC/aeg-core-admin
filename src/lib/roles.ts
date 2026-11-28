@@ -18,7 +18,8 @@ export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   SERVICE_CENTER:
     "Legacy — migrado a Técnico",
   SENIAT: "Solo lectura del libro fiscal (sin acceso al panel)",
-  FINANCE: "Órdenes y pagos comerciales. Sin operación de impresoras ni libro fiscal.",
+  FINANCE:
+    "Dashboard de cobranza, órdenes y pagos comerciales; consulta de solo lectura de empresas e impresoras.",
 };
 
 /** Categoría de UI que agrupa DISTRIBUTOR y TECHNICIAN en el formulario de usuarios. */

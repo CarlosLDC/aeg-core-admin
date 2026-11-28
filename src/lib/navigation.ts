@@ -49,7 +49,7 @@ export const navSections: NavSection[] = [
         title: "Dashboard",
         href: "/",
         icon: LayoutDashboard,
-        roles: ["ADMIN", "DISTRIBUTOR"],
+        roles: ["ADMIN", "DISTRIBUTOR", "FINANCE"],
       },
     ],
   },
@@ -60,7 +60,7 @@ export const navSections: NavSection[] = [
         title: "Empresas",
         href: "/branches",
         icon: Building2,
-        roles: ["ADMIN", "DISTRIBUTOR"],
+        roles: ["ADMIN", "DISTRIBUTOR", "FINANCE"],
       },
       {
         title: "Revisiones",
@@ -83,7 +83,7 @@ export const navSections: NavSection[] = [
         title: "Impresoras",
         href: "/printers",
         icon: Printer,
-        roles: ["ADMIN", "DISTRIBUTOR"],
+        roles: ["ADMIN", "DISTRIBUTOR", "FINANCE"],
       },
       {
         title: "Precintos fiscales",
@@ -213,10 +213,29 @@ function itemVisibleForRole(item: NavItem, role: Role): boolean {
 }
 
 export function navItemsForRole(role: Role): NavItem[] {
-  return mainNav.filter((item) => itemVisibleForRole(item, role));
+  return navSectionsForRole(role).flatMap((section) => section.items);
 }
 
+const FINANCE_SECTION_META: Array<{ title: string; hrefs: string[] }> = [
+  { title: "Inicio", hrefs: ["/"] },
+  { title: "Comercial", hrefs: ["/commercial-invoices", "/commercial-payments"] },
+  { title: "Consulta", hrefs: ["/branches", "/printers"] },
+];
+
 export function navSectionsForRole(role: Role): NavSection[] {
+  if (role === "FINANCE") {
+    const byHref = new Map(mainNav.map((item) => [item.href, item]));
+    return FINANCE_SECTION_META.map((group) => ({
+      title: group.title,
+      items: group.hrefs
+        .map((href) => byHref.get(href))
+        .filter(
+          (item): item is NavItem =>
+            item != null && itemVisibleForRole(item, "FINANCE"),
+        ),
+    })).filter((section) => section.items.length > 0);
+  }
+
   return navSections
     .map((section) => ({
       ...section,

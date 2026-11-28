@@ -46,7 +46,14 @@ describe("access helpers", () => {
     expect(canAccessPanel("SERVICE_CENTER")).toBe(false);
     expect(canAccessPanel("TECHNICIAN")).toBe(false);
     expect(canAccessPanel("DISTRIBUTOR")).toBe(true);
+    expect(canAccessPanel("FINANCE")).toBe(true);
     expect(roleHasGlobalScope("TECHNICIAN")).toBe(false);
+    expect(userPortalAccessLabel("FINANCE")).toBe(
+      "Panel comercial (cobranza, órdenes y pagos)",
+    );
+    expect(userFiscalBookWriteLabel("FINANCE")).toBe(
+      "Sin acceso al libro fiscal",
+    );
     expect(userFiscalBookWriteLabel("SENIAT")).toBe("Solo lectura");
     expect(userFiscalBookWriteLabel("ADMIN")).toBe("Escritura global");
     expect(userFiscalBookWriteLabel("TECHNICIAN")).toBe(

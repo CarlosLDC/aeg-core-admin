@@ -8,6 +8,7 @@ Documento de referencia alineado con `src/lib/permissions/matrix.ts`. El backend
 |-----|-------------|
 | ADMIN | Acceso global; único que modifica/elimina catálogos sensibles y usuarios |
 | TECHNICIAN | Operaciones de distribuidora: clientes, impresoras (lectura), servicios técnicos e inspecciones en alcance de su `distributorId`; identidad de campo con cédula (`nationalId`) |
+| FINANCE | Panel comercial: dashboard de cobranza, gestión CRUD de órdenes y pagos comerciales, y lectura global (solo lectura) de empresas, sucursales e impresoras |
 | SENIAT | Auditor de libros fiscales: **solo** portal aeg-libros-fiscales, lectura global, sin altas ni edición |
 
 Los roles históricos `DISTRIBUTOR` y `SERVICE_CENTER` se consolidaron en `TECHNICIAN`.
@@ -16,10 +17,12 @@ Los roles históricos `DISTRIBUTOR` y `SERVICE_CENTER` se consolidaron en `TECHN
 
 | Recurso | Leer (ruta) | Crear | Editar | Eliminar | Notas de alcance |
 |---------|-------------|-------|--------|----------|------------------|
-| dashboard | ADMIN, TECHNICIAN | — | — | — | SENIAT no accede al panel |
-| companies | ADMIN, TECHNICIAN | ADMIN, TECHNICIAN | ADMIN, TECHNICIAN | ADMIN | TECH: API filtra por distribuidora |
-| branches | ADMIN, TECHNICIAN | ADMIN, TECHNICIAN | ADMIN, TECHNICIAN | ADMIN | Wizard SENIAT: create company+branch |
-| printers | ADMIN, TECHNICIAN | ADMIN | ADMIN, TECHNICIAN | ADMIN | TECH: gestiona software de impresoras en alcance (`distributorId`); enajenación; eliminar solo ADMIN |
+| dashboard | ADMIN, TECHNICIAN, FINANCE | — | — | — | FINANCE ve dashboard de cobranza; SENIAT no accede al panel |
+| companies | ADMIN, TECHNICIAN, FINANCE | ADMIN, TECHNICIAN | ADMIN, TECHNICIAN | ADMIN | TECH: API filtra por distribuidora; FINANCE: solo lectura global |
+| branches | ADMIN, TECHNICIAN, FINANCE | ADMIN, TECHNICIAN | ADMIN, TECHNICIAN | ADMIN | Wizard SENIAT: create company+branch; FINANCE: solo lectura global |
+| printers | ADMIN, TECHNICIAN, FINANCE | ADMIN | ADMIN, TECHNICIAN | ADMIN | TECH: gestiona software/enajenación en alcance; FINANCE: solo lectura global |
+| commercialInvoices | ADMIN, FINANCE | ADMIN, FINANCE | ADMIN, FINANCE | ADMIN, FINANCE | Gestión de órdenes comerciales |
+| commercialPayments | ADMIN, FINANCE | ADMIN, FINANCE | ADMIN, FINANCE | ADMIN, FINANCE | Registro y gestión de pagos comerciales |
 | printerModels | ADMIN | ADMIN | ADMIN | ADMIN | Catálogo solo administrador; TECH resuelve modelos vía API al ver impresoras |
 | firmwares | ADMIN | ADMIN | ADMIN | ADMIN | Catálogo OTA; edición de metadatos (versión, modelo, notas) |
 | seals | ADMIN (ruta `/seals`) | ADMIN | ADMIN | ADMIN | Gestión de precintos solo para administradores |

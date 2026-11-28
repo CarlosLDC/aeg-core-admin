@@ -36,7 +36,7 @@ export function filterByBranchScope<T extends { branchId: number }>(
   branchIds: Set<number>,
   role: Role,
 ): T[] {
-  if (role === "ADMIN") return items;
+  if (role === "ADMIN" || role === "FINANCE") return items;
   if (branchIds.size === 0) return [];
   return items.filter((item) => branchIds.has(item.branchId));
 }
@@ -100,6 +100,7 @@ export function filterPrintersByBranchScope(
 ): PrinterResponse[] {
   if (
     role === "ADMIN" ||
+    role === "FINANCE" ||
     isDistributorPanelRole(role) ||
     isServiceCenterStaffRole(role)
   ) {

@@ -20,6 +20,10 @@ import {
   TableRowMetaHeaders,
 } from "@/components/ui/table-meta-column-slots";
 import { TablePagination } from "@/components/ui/table-pagination";
+import {
+  TableQuickFilterButton,
+  TableQuickFilters,
+} from "@/components/ui/table-quick-filters";
 import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { TruncatedText } from "@/components/ui/truncated-text";
@@ -36,6 +40,11 @@ import {
   canDeleteCommercialInvoiceRecord,
   canModifyCommercialInvoiceRecord,
 } from "@/lib/api-permissions";
+import {
+  filterCommercialInvoicesByQuickFilter,
+  getBranchCommercialInvoiceStats,
+  type BranchCommercialInvoiceQuickFilter,
+} from "@/lib/branch-commercial-invoices";
 import {
   COMMERCIAL_INVOICE_COLLECTION_STATUS_LABELS,
   COMMERCIAL_INVOICE_MODALITY_LABELS,
@@ -99,12 +108,49 @@ export function CommercialInvoicesManager() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const [search, setSearch] = useTableSearch("/commercial-invoices");
+  const [quickFilter, setQuickFilter] = useTableFilter<
+    BranchCommercialInvoiceQuickFilter
+  >("/commercial-invoices", "quickFilter", "all");
   const [modalityFilter, setModalityFilter] = useTableFilter<
     CommercialInvoiceModality | "all"
   >("/commercial-invoices", "modalidad", "all");
   const [statusFilter, setStatusFilter] = useTableFilter<
     CommercialInvoiceCollectionStatus | "all"
   >("/commercial-invoices", "estadoCobro", "all");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const filterParam = params.get("filter");
+    const statusParam = params.get("estadoCobro");
+    const modalityParam = params.get("modalidad");
+
+    if (
+      filterParam === "all" ||
+      filterParam === "pending" ||
+      filterParam === "paid" ||
+      filterParam === "other"
+    ) {
+      setQuickFilter(filterParam);
+    }
+    if (
+      statusParam &&
+      (COMMERCIAL_INVOICE_COLLECTION_STATUSES as readonly string[]).includes(
+        statusParam,
+      )
+    ) {
+      setStatusFilter(statusParam as CommercialInvoiceCollectionStatus);
+      setQuickFilter("all");
+    }
+    if (
+      modalityParam &&
+      (COMMERCIAL_INVOICE_MODALITIES as readonly string[]).includes(
+        modalityParam,
+      )
+    ) {
+      setModalityFilter(modalityParam as CommercialInvoiceModality);
+    }
+  }, [setModalityFilter, setQuickFilter, setStatusFilter]);
 
   const tableColumns = useTableColumnVisibility("commercial-invoices");
   const [sort, setSort] = useState<TableSortState<InvoiceSortKey>>(null);
@@ -148,9 +194,15 @@ export function CommercialInvoicesManager() {
     };
   }, [toast, user]);
 
+  const stats = useMemo(
+    () => getBranchCommercialInvoiceStats(invoices),
+    [invoices],
+  );
+
   const filteredInvoices = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return invoices.filter((invoice) => {
+    const base = filterCommercialInvoicesByQuickFilter(invoices, quickFilter);
+    return base.filter((invoice) => {
       if (modalityFilter !== "all" && invoice.modalidad !== modalityFilter) {
         return false;
       }
@@ -182,7 +234,7 @@ export function CommercialInvoicesManager() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [invoices, search, modalityFilter, statusFilter]);
+  }, [invoices, quickFilter, search, modalityFilter, statusFilter]);
 
   const sortedInvoices = useMemo(
     () =>
@@ -343,6 +395,34 @@ export function CommercialInvoicesManager() {
           <EmptyState title="No hay órdenes registradas." />
         ) : (
           <>
+            <TableQuickFilters>
+              <TableQuickFilterButton
+                active={quickFilter === "all"}
+                onClick={() => setQuickFilter("all")}
+              >
+                Todas ({stats.total})
+              </TableQuickFilterButton>
+              <TableQuickFilterButton
+                active={quickFilter === "pending"}
+                onClick={() => setQuickFilter("pending")}
+              >
+                Por cobrar ({stats.pending})
+              </TableQuickFilterButton>
+              <TableQuickFilterButton
+                active={quickFilter === "paid"}
+                onClick={() => setQuickFilter("paid")}
+              >
+                Pagadas ({stats.paid})
+              </TableQuickFilterButton>
+              {stats.other > 0 && (
+                <TableQuickFilterButton
+                  active={quickFilter === "other"}
+                  onClick={() => setQuickFilter("other")}
+                >
+                  Sin cargo ({stats.other})
+                </TableQuickFilterButton>
+              )}
+            </TableQuickFilters>
             <DataTableToolbar
               search={search}
               onSearchChange={setSearch}

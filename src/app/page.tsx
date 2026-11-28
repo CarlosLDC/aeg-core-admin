@@ -5,7 +5,7 @@ export default function DashboardPage() {
   return (
     <AdminShell
       title="Dashboard"
-      description="Indicadores, flota fiscal y actividad reciente"
+      description="Indicadores clave y actividad reciente"
     >
       <DashboardManager />
     </AdminShell>

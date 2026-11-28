@@ -101,10 +101,18 @@ describe("navSectionsForRole", () => {
     }
   });
 
-  it("limits Finanzas to órdenes and pagos", () => {
+  it("organizes Finanzas sections by workflow from dashboard to commercial and read-only lookups", () => {
+    expect(navSectionsForRole("FINANCE").map((section) => section.title)).toEqual([
+      "Inicio",
+      "Comercial",
+      "Consulta",
+    ]);
     expect(navItemsForRole("FINANCE").map((item) => item.href)).toEqual([
+      "/",
       "/commercial-invoices",
       "/commercial-payments",
+      "/branches",
+      "/printers",
     ]);
   });
 

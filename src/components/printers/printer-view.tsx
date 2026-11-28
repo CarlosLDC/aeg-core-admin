@@ -48,6 +48,7 @@ import { ResourceViewActions } from "@/components/resource-view/resource-view-ac
 import { ResourceViewShell } from "@/components/resource-view/resource-view-shell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/auth-provider";
+import { can } from "@/lib/permissions/can";
 import { canAccessRoute } from "@/lib/permissions/routes";
 import { useCompanyScope } from "@/context/company-scope-provider";
 import { useToast } from "@/context/toast-provider";
@@ -156,6 +157,9 @@ export function PrinterView() {
   const canAssignInitialized = isAdmin && canModify;
   const canDispose = user ? canDisposePrinterRecord(user.role) : false;
   const canManageSeals = isAdmin;
+  const canReadCommercialInvoices = user
+    ? can(user.role, "commercialInvoices", "read")
+    : false;
   const canOpenFiscalBook = user
     ? canAccessFiscalBooksApp(user.role)
     : false;
@@ -209,6 +213,11 @@ export function PrinterView() {
   );
 
   const loadSeals = useCallback(async () => {
+    if (!canManageSeals) {
+      setSeals([]);
+      setSealsLoading(false);
+      return;
+    }
     setSealsLoading(true);
     try {
       const data = await fetchSeals();
@@ -218,7 +227,7 @@ export function PrinterView() {
     } finally {
       setSealsLoading(false);
     }
-  }, []);
+  }, [canManageSeals]);
 
   const load = useCallback(async () => {
     if (id == null) {
@@ -232,7 +241,9 @@ export function PrinterView() {
     try {
       const [data, swReq] = await Promise.all([
         fetchPrinterById(id),
-        fetchPendingSoftwareModificationRequest(id),
+        showSoftware
+          ? fetchPendingSoftwareModificationRequest(id)
+          : Promise.resolve(null),
       ]);
       if (
         user &&
@@ -249,7 +260,7 @@ export function PrinterView() {
     } finally {
       setLoading(false);
     }
-  }, [id, scope, user, distributorId]);
+  }, [id, scope, user, distributorId, showSoftware]);
 
   useEffect(() => {
     void load();
@@ -580,6 +591,7 @@ export function PrinterView() {
           <PrinterCreditPaymentsSection
             printer={printer}
             isAdmin={isAdmin}
+            canReadCommercialInvoices={canReadCommercialInvoices}
             onPrinterUpdated={() => void load()}
           />
         ) : null}
@@ -596,6 +608,7 @@ export function PrinterView() {
     isAdmin,
     statusQuickAction,
     statusBadgeTitle,
+    canReadCommercialInvoices,
     load,
   ]);
 
@@ -742,6 +755,7 @@ export function PrinterView() {
           <PrinterCreditPaymentsSection
             printer={printer}
             isAdmin={isAdmin}
+            canReadCommercialInvoices={canReadCommercialInvoices}
             onPrinterUpdated={() => void load()}
           />
         ),
@@ -872,6 +886,7 @@ export function PrinterView() {
     isAdmin,
     statusQuickAction,
     statusBadgeTitle,
+    canReadCommercialInvoices,
     load,
   ]);
 

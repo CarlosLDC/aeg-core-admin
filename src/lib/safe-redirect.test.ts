@@ -12,14 +12,17 @@ describe("postLoginRedirectPath", () => {
     expect(postLoginRedirectPath("TECHNICIAN", null)).toBe(FISCAL_BOOK_ENTRY_PATH);
   });
 
-  it("sends Finanzas to órdenes unless the redirect stays in that module", () => {
-    expect(postLoginRedirectPath("FINANCE", null)).toBe("/commercial-invoices");
-    expect(postLoginRedirectPath("FINANCE", "/printers")).toBe(
-      "/commercial-invoices",
-    );
+  it("sends Finanzas to dashboard unless the redirect stays within allowed Finanzas routes", () => {
+    expect(postLoginRedirectPath("FINANCE", null)).toBe("/");
+    expect(postLoginRedirectPath("FINANCE", "/")).toBe("/");
+    expect(postLoginRedirectPath("FINANCE", "/printers")).toBe("/printers");
+    expect(postLoginRedirectPath("FINANCE", "/branches/5")).toBe("/branches/5");
     expect(postLoginRedirectPath("FINANCE", "/commercial-payments/4")).toBe(
       "/commercial-payments/4",
     );
+    expect(postLoginRedirectPath("FINANCE", "/users")).toBe("/");
+    expect(postLoginRedirectPath("FINANCE", "/seals")).toBe("/");
+    expect(postLoginRedirectPath("FINANCE", "/tools")).toBe("/");
   });
 
   it("respects safe redirect for panel roles", () => {

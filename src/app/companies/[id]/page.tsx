@@ -1,6 +1,14 @@
-import { redirect } from "next/navigation";
+import { AdminShell } from "@/components/admin/admin-shell";
+import { CompanyDetailRedirect } from "@/components/companies/company-detail-redirect";
 
-/** Detalle legacy de empresa fiscal: redirige al listado unificado. */
+/** Redirige /companies/:id al detalle o listado filtrado de sucursales. */
 export default function CompanyDetailPage() {
-  redirect("/branches");
+  return (
+    <AdminShell
+      title="Empresa"
+      description="Redirigiendo al detalle de empresa…"
+    >
+      <CompanyDetailRedirect />
+    </AdminShell>
+  );
 }
