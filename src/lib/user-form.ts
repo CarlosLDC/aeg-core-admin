@@ -1,5 +1,4 @@
-import { isDistributorPanelRole, type Role } from "@/types/user";
-import { formatCedula, parseCedula } from "@/lib/venezuelan-id";
+import type { Role } from "@/types/user";
 
 const MIN_PASSWORD_LENGTH = 6;
 export const MIN_SELF_SERVICE_PASSWORD_LENGTH = 8;
@@ -14,7 +13,6 @@ type UserFormFields = {
   role: Role;
   distributorId: string;
   branchId: string;
-  nationalId: string;
 };
 
 export function roleRequiresDistributorProfile(role: Role): boolean {
@@ -25,26 +23,9 @@ export function roleRequiresServiceCenterBranch(role: Role): boolean {
   return role === "TECHNICIAN";
 }
 
-export function roleRequiresAdminEmployeeProfile(role: Role): boolean {
-  return role === "ADMIN";
-}
-
-export function roleRequiresNationalId(role: Role): boolean {
-  return (
-    roleRequiresDistributorProfile(role) ||
-    roleRequiresServiceCenterBranch(role) ||
-    roleRequiresAdminEmployeeProfile(role)
-  );
-}
-
 /** @deprecated use roleRequiresDistributorProfile */
 export function roleRequiresTechnicianProfile(role: Role): boolean {
   return roleRequiresDistributorProfile(role);
-}
-
-export function normalizeNationalId(value: string): string {
-  const { letter, digits } = parseCedula(value);
-  return formatCedula(letter, digits);
 }
 
 function distributorIdToNumber(distributorId: string): number | null {
@@ -70,17 +51,6 @@ export function resolveUserDistributorId(
 export function resolveUserBranchId(role: Role, branchId: string): number | null {
   if (!roleRequiresServiceCenterBranch(role)) return null;
   return branchIdToNumber(branchId);
-}
-
-export function resolveUserNationalId(
-  role: Role,
-  nationalId: string,
-): string | null {
-  if (!roleRequiresNationalId(role)) {
-    return null;
-  }
-  const normalized = normalizeNationalId(nationalId);
-  return normalized || null;
 }
 
 function validateDistributorProfile(

@@ -53,7 +53,6 @@ export type UserFormValues = {
   role: Role;
   distributorId: string;
   branchId: string;
-  nationalId: string;
   enabled: boolean;
 };
 
@@ -117,7 +116,6 @@ const emptyForm: UserFormValues = {
   role: "DISTRIBUTOR",
   distributorId: "",
   branchId: "",
-  nationalId: "",
   enabled: true,
 };
 
@@ -239,7 +237,6 @@ export function UserFormDialog({
           role: category,
           distributorId: "",
           branchId: "",
-          nationalId: "",
         };
       }
       const nextRole: OperationalAssignment = isOperationalRole(f.role)
@@ -275,7 +272,6 @@ export function UserFormDialog({
         distributorId:
           user.distributorId != null ? String(user.distributorId) : "",
         branchId: user.branchId != null ? String(user.branchId) : "",
-        nationalId: user.nationalId ?? "",
         enabled: user.enabled,
       });
     } else {

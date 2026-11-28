@@ -33,14 +33,12 @@ import {
   validateUserEditForm,
   resolveUserDistributorId,
   resolveUserBranchId,
-  resolveUserNationalId,
 } from "@/lib/user-form";
 import { ROLE_DESCRIPTIONS } from "@/lib/roles";
 import {
   FISCAL_BOOK_PORTAL_URL,
   userDistributorDisplayLabel,
   userFiscalBookWriteLabel,
-  userNationalIdDisplayLabel,
 } from "@/lib/user-access";
 import type { BranchResponse } from "@/types/branch";
 import type { DistributorResponse } from "@/types/branch-role";
@@ -134,7 +132,6 @@ export function UserView() {
       values.distributorId,
     );
     const branchId = resolveUserBranchId(values.role, values.branchId);
-    const nationalId = resolveUserNationalId(values.role, values.nationalId);
     const name = values.name.trim();
     const email = values.email.trim().toLowerCase();
 
@@ -145,7 +142,6 @@ export function UserView() {
         role: values.role,
         distributorId,
         branchId,
-        nationalId,
         enabled: values.enabled,
       };
       if (values.password.trim()) {
@@ -367,11 +363,6 @@ export function UserView() {
                 value={userFiscalBookWriteLabel(user.role)}
               />
               <DetailField label="Distribuidora" value={distributorName} />
-              <DetailField
-                label="Cédula"
-                value={userNationalIdDisplayLabel(user.role, user.nationalId)}
-                mono
-              />
               {user.role === "SENIAT" && (
                 <DetailField
                   label="URL de acceso"

@@ -77,7 +77,7 @@ export function getUsersErrorMessage(error: unknown): string {
       return "Usuario o sucursal no encontrados.";
     }
     if (error.status === 400) {
-      return "Datos de usuario inválidos. Verifica distribuidora, sucursal y cédula según el rol.";
+      return "Datos de usuario inválidos. Verifica distribuidora y sucursal según el rol.";
     }
     if (error.status === 502) {
       return "No se pudo enviar el correo electrónico. Revisa la configuración de correo.";

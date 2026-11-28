@@ -59,7 +59,6 @@ export type UserRegistrationRequest = {
   role: Role;
   distributorId?: number | null;
   branchId?: number | null;
-  nationalId?: string | null;
 };
 
 export type UserUpdateRequest = {
@@ -69,6 +68,5 @@ export type UserUpdateRequest = {
   role?: Role;
   distributorId?: number | null;
   branchId?: number | null;
-  nationalId?: string | null;
   enabled?: boolean;
 };

@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  normalizeNationalId,
   resolveUserBranchId,
   resolveUserDistributorId,
-  resolveUserNationalId,
   validateSelfServicePassword,
   validateUserCreateForm,
   validateUserEditForm,
@@ -16,30 +14,27 @@ const baseForm = {
   password: "secret1",
   distributorId: "",
   branchId: "",
-  nationalId: "",
 };
 
 describe("validateUserCreateForm", () => {
-  it("accepts TECHNICIAN with branch and national id", () => {
+  it("accepts TECHNICIAN with branch", () => {
     const error = validateUserCreateForm({
       ...baseForm,
       role: "TECHNICIAN",
       branchId: "12",
-      nationalId: "V12345678",
     });
     expect(error).toBeNull();
     expect(resolveUserBranchId("TECHNICIAN", "12")).toBe(12);
-    expect(resolveUserNationalId("TECHNICIAN", "V12345678")).toBe("V12345678");
   });
 
-  it("accepts DISTRIBUTOR with distributor and national id", () => {
+  it("accepts DISTRIBUTOR with distributor", () => {
     const error = validateUserCreateForm({
       ...baseForm,
       role: "DISTRIBUTOR",
       distributorId: "7",
-      nationalId: "V12345678",
     });
     expect(error).toBeNull();
+    expect(resolveUserDistributorId("DISTRIBUTOR", "7")).toBe(7);
   });
 
   it("requires TECHNICIAN branch", () => {
@@ -47,62 +42,17 @@ describe("validateUserCreateForm", () => {
       ...baseForm,
       role: "TECHNICIAN",
       branchId: "",
-      nationalId: "V12345678",
     });
     expect(error).toMatch(/sucursal/i);
     expect(resolveUserBranchId("TECHNICIAN", "12")).toBe(12);
   });
 
-  it("rejects TECHNICIAN without branch", () => {
-    const error = validateUserCreateForm({
-      ...baseForm,
-      role: "TECHNICIAN",
-      branchId: "",
-      nationalId: "V12345678",
-    });
-    expect(error).toMatch(/sucursal/i);
-  });
-
-  it("accepts TECHNICIAN without national id", () => {
-    const error = validateUserCreateForm({
-      ...baseForm,
-      role: "TECHNICIAN",
-      branchId: "12",
-      nationalId: "",
-    });
-    expect(error).toBeNull();
-    expect(resolveUserNationalId("TECHNICIAN", "")).toBeNull();
-  });
-
-  it("accepts DISTRIBUTOR without national id", () => {
-    const error = validateUserCreateForm({
-      ...baseForm,
-      role: "DISTRIBUTOR",
-      distributorId: "7",
-      nationalId: "",
-    });
-    expect(error).toBeNull();
-    expect(resolveUserNationalId("DISTRIBUTOR", "")).toBeNull();
-  });
-
-  it("accepts ADMIN without national id", () => {
+  it("accepts ADMIN", () => {
     const error = validateUserCreateForm({
       ...baseForm,
       role: "ADMIN",
-      nationalId: "",
     });
     expect(error).toBeNull();
-    expect(resolveUserNationalId("ADMIN", "")).toBeNull();
-  });
-
-  it("accepts ADMIN with national id", () => {
-    const error = validateUserCreateForm({
-      ...baseForm,
-      role: "ADMIN",
-      nationalId: "V12345678",
-    });
-    expect(error).toBeNull();
-    expect(resolveUserNationalId("ADMIN", "V12345678")).toBe("V12345678");
     expect(resolveUserDistributorId("ADMIN", "")).toBeNull();
   });
 
@@ -126,22 +76,11 @@ describe("validateSelfServicePassword", () => {
 });
 
 describe("validateUserEditForm", () => {
-  it("accepts ADMIN without national id on edit", () => {
+  it("accepts ADMIN without password change on edit", () => {
     const error = validateUserEditForm({
       ...baseForm,
       role: "ADMIN",
       password: "",
-      nationalId: "",
-    });
-    expect(error).toBeNull();
-  });
-
-  it("accepts ADMIN with national id on edit", () => {
-    const error = validateUserEditForm({
-      ...baseForm,
-      role: "ADMIN",
-      password: "",
-      nationalId: "V12345678",
     });
     expect(error).toBeNull();
   });
@@ -169,22 +108,16 @@ describe("validateUserWizardStep", () => {
     expect(
       validateUserWizardStep(
         "assignment",
-        { ...baseForm, role: "ADMIN", nationalId: "" },
+        { ...baseForm, role: "ADMIN" },
         "create",
       ),
     ).toBeNull();
     expect(
       validateUserWizardStep(
         "assignment",
-        { ...baseForm, role: "TECHNICIAN", branchId: "", nationalId: "" },
+        { ...baseForm, role: "TECHNICIAN", branchId: "" },
         "create",
       ),
     ).toMatch(/sucursal/i);
-  });
-});
-
-describe("normalizeNationalId", () => {
-  it("strips whitespace", () => {
-    expect(normalizeNationalId(" V 12 345 678 ")).toBe("V12345678");
   });
 });

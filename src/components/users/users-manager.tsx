@@ -26,7 +26,6 @@ import {
   validateUserEditForm,
   resolveUserDistributorId,
   resolveUserBranchId,
-  resolveUserNationalId,
 } from "@/lib/user-form";
 import type { BranchResponse } from "@/types/branch";
 import type { DistributorResponse } from "@/types/branch-role";
@@ -66,7 +65,6 @@ import { ROLE_LABELS } from "@/lib/roles";
 import {
   userCreateSuccessMessage,
   userDistributorDisplayLabel,
-  userNationalIdDisplayLabel,
   userPortalAccessLabel,
 } from "@/lib/user-access";
 import { ROLES } from "@/types/user";
@@ -168,7 +166,6 @@ export function UsersManager() {
         user.role,
         distributorLabelForUser(user, distributors, branches, companies),
       );
-      const cedula = userNationalIdDisplayLabel(user.role, user.nationalId);
       const roleLabel = ROLE_LABELS[user.role] ?? user.role;
       const statusLabel = user.invitationPending
         ? "invitación pendiente"
@@ -183,7 +180,6 @@ export function UsersManager() {
         roleLabel,
         userPortalAccessLabel(user.role),
         distributor,
-        cedula,
         statusLabel,
       ]
         .filter(Boolean)
@@ -292,7 +288,6 @@ export function UsersManager() {
       values.distributorId,
     );
     const branchId = resolveUserBranchId(values.role, values.branchId);
-    const nationalId = resolveUserNationalId(values.role, values.nationalId);
     const name = values.name.trim();
     const email = values.email.trim().toLowerCase();
 
@@ -306,7 +301,6 @@ export function UsersManager() {
           role: values.role,
           distributorId,
           branchId,
-          nationalId,
         });
         if (values.sendInvite) {
           if (created.inviteUrl && created.emailStatus !== "SENT") {
@@ -345,7 +339,6 @@ export function UsersManager() {
           role: values.role,
           distributorId,
           branchId,
-          nationalId,
           enabled: values.enabled,
         };
         if (values.password.trim()) {
@@ -582,7 +575,6 @@ export function UsersManager() {
                           <th className="px-5 py-3 font-medium">Correo</th>
                           <th className="px-5 py-3 font-medium">Rol</th>
                           <th className="px-5 py-3 font-medium">Distribuidora</th>
-                          <th className="px-5 py-3 font-medium">Cédula</th>
                           <th className="px-5 py-3 font-medium">Estado</th>
                         </TableRowMetaHeaders>
                       </tr>
@@ -666,12 +658,6 @@ export function UsersManager() {
                                 ),
                               )}
                             </TruncatedText>
-                          </td>
-                          <td className="px-5 py-3.5 font-mono text-muted">
-                            {userNationalIdDisplayLabel(
-                              user.role,
-                              user.nationalId,
-                            )}
                           </td>
                           <td className="px-5 py-3.5">
                             <span

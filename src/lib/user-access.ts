@@ -1,5 +1,5 @@
 import { FISCAL_BOOKS_APP_URL } from "@/lib/fiscal-books-app";
-import { isDistributorPanelRole, isServiceCenterStaffRole, type Role } from "@/types/user";
+import { isServiceCenterStaffRole, type Role } from "@/types/user";
 
 export type UserAccessKind = "operativo" | "admin" | "seniat";
 
@@ -37,16 +37,6 @@ export function userDistributorDisplayLabel(
     return "Centro de servicio";
   }
   return distributorLabel?.trim() || "—";
-}
-
-export function userNationalIdDisplayLabel(
-  role: Role,
-  nationalId: string | null | undefined,
-): string {
-  if (!isDistributorPanelRole(role) && !isServiceCenterStaffRole(role)) {
-    return "—";
-  }
-  return nationalId?.trim() || "—";
 }
 
 export function userFiscalBookWriteLabel(role: Role): string {
