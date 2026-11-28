@@ -90,6 +90,7 @@ export function PrinterAssignmentDialog({
   const [paidOverride, setPaidOverride] = useState<boolean | null>(null);
   const [payments, setPayments] = useState<AssignmentPaymentDraft[]>([]);
   const paid = paidOverride ?? printer.paid;
+  const outcomeHint = assignmentOutcomeHint(paid, payments.length);
 
   const selfAssign =
     lockDistributor && defaultDistributorId != null && defaultDistributorId > 0;
@@ -392,16 +393,18 @@ export function PrinterAssignmentDialog({
                 ariaLabel="Estado de pago de la impresora"
               />
             </div>
-            <div
-              role="status"
-              className="flex items-start gap-2.5 rounded-lg border border-sky-500/20 bg-sky-500/10 px-3 py-2.5 text-sm leading-relaxed text-sky-800 dark:text-sky-200"
-            >
-              <Info
-                className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400"
-                aria-hidden
-              />
-              <span>{assignmentOutcomeHint(paid, payments.length)}</span>
-            </div>
+            {outcomeHint ? (
+              <div
+                role="status"
+                className="flex items-start gap-2.5 rounded-lg border border-sky-500/20 bg-sky-500/10 px-3 py-2.5 text-sm leading-relaxed text-sky-800 dark:text-sky-200"
+              >
+                <Info
+                  className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400"
+                  aria-hidden
+                />
+                <span>{outcomeHint}</span>
+              </div>
+            ) : null}
           </fieldset>
 
           {showPayments && payments.length > 0 ? (

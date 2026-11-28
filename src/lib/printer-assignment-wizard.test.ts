@@ -32,11 +32,10 @@ describe("printer-assignment-wizard", () => {
     expect(resolveAssignmentSubmitLabel(2, false)).toBe("Asignar impresora");
   });
 
-  it("describes paid, consignment and credit outcomes", () => {
-    expect(assignmentOutcomeHint(true, 0)).toContain("Asignada");
-    expect(assignmentOutcomeHint(true, 2)).toContain("Asignada");
-    expect(assignmentOutcomeHint(false, 0)).toContain("consignación");
-    expect(assignmentOutcomeHint(false, 0)).not.toContain("crédito");
+  it("describes credit outcome only when unpaid with partial payments", () => {
+    expect(assignmentOutcomeHint(true, 0)).toBeNull();
+    expect(assignmentOutcomeHint(true, 2)).toBeNull();
+    expect(assignmentOutcomeHint(false, 0)).toBeNull();
     expect(assignmentOutcomeHint(false, 1)).toContain("crédito");
     expect(assignmentOutcomeHint(false, 1)).toContain("consignación");
   });

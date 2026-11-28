@@ -103,16 +103,16 @@ export function resolveAssignmentSubmitLabel(
 }
 
 /**
- * Explains the printer status and the order that will be created.
+ * Explains the printer status and the order that will be created when partial payments exist.
  */
-export function assignmentOutcomeHint(paid: boolean, paymentCount: number): string {
-  if (paid) {
-    return 'Pasa a "Asignada".';
-  }
-  if (paymentCount > 0) {
+export function assignmentOutcomeHint(
+  paid: boolean,
+  paymentCount: number,
+): string | null {
+  if (!paid && paymentCount > 0) {
     return "Con estos abonos la impresora queda en consignación y la orden queda a crédito (venta con cobro parcial). Finanzas completará el número y el monto.";
   }
-  return 'Pasa a "En consignación".';
+  return null;
 }
 
 function trimToNull(value: string): string | null {
