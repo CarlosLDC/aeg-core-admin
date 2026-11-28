@@ -107,12 +107,12 @@ export function resolveAssignmentSubmitLabel(
  */
 export function assignmentOutcomeHint(paid: boolean, paymentCount: number): string {
   if (paid) {
-    return "La impresora quedará Asignada. Se creará una orden de venta pagada, sin número ni monto; Finanzas los completará después.";
+    return 'Pasa a "Asignada".';
   }
   if (paymentCount > 0) {
     return "Con estos abonos la impresora queda en consignación y la orden queda a crédito (venta con cobro parcial). Finanzas completará el número y el monto.";
   }
-  return "La impresora quedará en consignación. Se creará una orden sin número ni monto; Finanzas los completará después.";
+  return 'Pasa a "En consignación".';
 }
 
 function trimToNull(value: string): string | null {

@@ -392,7 +392,7 @@ export function PrinterAssignmentDialog({
                 ariaLabel="Estado de pago de la impresora"
               />
             </div>
-            <p className="text-xs text-muted">
+            <p className="text-base font-medium text-card-foreground">
               {assignmentOutcomeHint(paid, payments.length)}
             </p>
           </fieldset>
