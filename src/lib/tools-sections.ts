@@ -10,6 +10,7 @@ import {
   Printer,
   ReceiptText,
   ScrollText,
+  ShieldCheck,
   Wifi,
 } from "lucide-react";
 import {
@@ -124,6 +125,13 @@ export const TOOLS_SECTIONS = {
     description: "Consultar, filtrar y depurar logs MQTT de la impresora.",
     icon: ScrollText,
     tone: "sky",
+  },
+  fiscalizacionMode: {
+    id: "modo-fiscalizacion",
+    title: "Modo de fiscalización",
+    description: "Activar o desactivar la fiscalización en la impresora 277.",
+    icon: ShieldCheck,
+    tone: "amber",
   },
 } as const satisfies Record<string, ToolsSectionConfig>;
 

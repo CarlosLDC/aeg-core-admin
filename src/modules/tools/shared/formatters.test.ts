@@ -4,6 +4,7 @@ import {
   countPrintersByStatus,
   filterPrinters,
   filterToolsPrintersByStatus,
+  isToolsPrinter277,
   toolsRoleTerminologyKey,
 } from "@/modules/tools/shared/formatters";
 import type { ToolsPrinter } from "@/modules/tools/shared/types";
@@ -77,5 +78,17 @@ describe("tools formatters", () => {
     expect(filterToolsPrintersByStatus(printers, "enajenada")).toHaveLength(2);
     expect(filterToolsPrintersByStatus(printers, "no_enajenada")).toHaveLength(1);
     expect(filterToolsPrintersByStatus(printers, "sin_asignar")).toHaveLength(1);
+  });
+
+  it("matches only printer 277 for special fiscalizacion commands", () => {
+    expect(isToolsPrinter277("GRA0000277")).toBe(true);
+    expect(isToolsPrinter277(" gra0000277 ")).toBe(true);
+    expect(isToolsPrinter277("0000277")).toBe(true);
+    expect(isToolsPrinter277("277")).toBe(true);
+    expect(isToolsPrinter277("GRA0000017")).toBe(false);
+    expect(isToolsPrinter277("GRA0001277")).toBe(false);
+    expect(isToolsPrinter277("GRA0002770")).toBe(false);
+    expect(isToolsPrinter277("")).toBe(false);
+    expect(isToolsPrinter277(null)).toBe(false);
   });
 });

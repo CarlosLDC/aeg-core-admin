@@ -2,6 +2,7 @@ import type {
   ToolsFormasPagoItem,
   ToolsMqttAdditionalInfo,
   ToolsMqttClockResponse,
+  ToolsMqttSimpleResponse,
   ToolsMqttStatusResponse,
   ToolsReportZData,
   ToolsTransmitZResponse,
@@ -175,6 +176,40 @@ export function isHeaderFooterReadResponse(item: FiscalMqttResponseItem | null):
   }
   const trimmed = item.dataS.trim();
   return isJsonArrayOfStrings(trimmed) || trimmed.toUpperCase() === "SIN PIE DE TICKET FIJOS";
+}
+
+export function isFiscalizacionModeResponse(item: FiscalMqttResponseItem | null): boolean {
+  if (item == null || !cmdEquals(item.cmd, CMD_STA_INF)) {
+    return false;
+  }
+  return (
+    !isStatusResponse(item) &&
+    !isWifiScanResponse(item) &&
+    !isFormasPagoResponse(item) &&
+    !isClockResponse(item) &&
+    !isHeaderFooterReadResponse(item) &&
+    !isBrokerStatusResponse(item)
+  );
+}
+
+export function parseFiscalizacionModeResponse(
+  response: FiscalMqttResponseItem,
+  enabled: boolean,
+): ToolsMqttSimpleResponse {
+  if (response.code != null && response.code !== 0) {
+    const message =
+      response.dataS != null && response.dataS.trim() !== ""
+        ? response.dataS.trim()
+        : `Error al cambiar modo de fiscalización (code: ${response.code})`;
+    return { success: false, message };
+  }
+  const message =
+    response.dataS != null && response.dataS.trim() !== ""
+      ? response.dataS.trim()
+      : enabled
+        ? "Fiscalización activada (siFiscaliza)."
+        : "Fiscalización desactivada (noFiscaliza).";
+  return { success: true, message };
 }
 
 function buildStatusInfoFromNode(

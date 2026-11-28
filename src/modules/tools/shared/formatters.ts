@@ -248,3 +248,16 @@ export function filterPrinters(
     return haystack.includes(term);
   });
 }
+
+const SPECIAL_PRINTER_277_PATTERN = /^(?:[A-Z]+0*|0*)277$/i;
+
+/**
+ * Identifica exclusivamente a la impresora 277 (p. ej. `GRA0000277`) para
+ * habilitar los comandos especiales de fiscalización (`siFiscaliza` / `noFiscaliza`).
+ */
+export function isToolsPrinter277(serial: string | null | undefined): boolean {
+  if (!serial) {
+    return false;
+  }
+  return SPECIAL_PRINTER_277_PATTERN.test(serial.trim());
+}

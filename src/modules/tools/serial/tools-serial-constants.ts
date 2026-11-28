@@ -50,6 +50,8 @@ export const STA_ENC_FIJ = "staEncFij";
 export const STA_PIE_FIJ = "staPieFij";
 export const STA_VER_FEC_HOR = "verFecHor";
 export const STA_EST_CRED_MQTT1 = "EstCredMqtt1";
+export const STA_NO_FISCALIZA = "noFiscaliza";
+export const STA_SI_FISCALIZA = "siFiscaliza";
 
 /** Constante configurable para el campo Access de ptrFiscalizarRemoto. */
 export const FISCALIZACION_DEFAULT_ACCESS = "AA ";

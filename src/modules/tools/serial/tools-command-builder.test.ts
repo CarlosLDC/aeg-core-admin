@@ -3,6 +3,7 @@ import {
   buildBrokerStatusPayload,
   buildClockReadPayload,
   buildFirmwareStatusPayload,
+  buildFiscalizacionModePayload,
   buildFiscalizarRemotoPayload,
   buildFooterWritePayload,
   buildHeaderWritePayload,
@@ -111,6 +112,17 @@ describe("tools-command-builder", () => {
     expect(JSON.parse(buildClockReadPayload())).toEqual({
       cmd: "StaInf",
       data: { status: "verFecHor" },
+    });
+  });
+
+  it("builds StaInf siFiscaliza and noFiscaliza payloads", () => {
+    expect(JSON.parse(buildFiscalizacionModePayload(true))).toEqual({
+      cmd: "StaInf",
+      data: { status: "siFiscaliza" },
+    });
+    expect(JSON.parse(buildFiscalizacionModePayload(false))).toEqual({
+      cmd: "StaInf",
+      data: { status: "noFiscaliza" },
     });
   });
 });

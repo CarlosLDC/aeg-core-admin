@@ -211,6 +211,21 @@ export async function rebootToolsPrinter(printerId: number): Promise<ToolsMqttSi
   return data;
 }
 
+export async function setToolsFiscalizacionMode(
+  printerId: number,
+  enabled: boolean,
+): Promise<ToolsMqttSimpleResponse> {
+  const { data, status } = await toolsMqttFetch<ToolsMqttSimpleResponse>(
+    `${BASE}/fiscalizacion-mode`,
+    {
+      method: "POST",
+      body: JSON.stringify({ printerId, enabled }),
+    },
+  );
+  ensureSuccess(status, data, "No se pudo cambiar el modo de fiscalización.");
+  return data;
+}
+
 export async function listToolsReportZ(printerId: number): Promise<ToolsReportZResponse> {
   const { data, status } = await toolsMqttFetch<ToolsReportZResponse>(
     `${BASE}/reports-z/list`,

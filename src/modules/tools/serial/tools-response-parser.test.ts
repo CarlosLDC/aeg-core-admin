@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   isBrokerStatusResponse,
   isClockResponse,
+  isFiscalizacionModeResponse,
   isStatusResponse,
   isWifiScanResponse,
   normalizeSeniatStatus,
   parseBrokerStatusResponse,
   parseClockResponse,
   parseFirmwareStatusResponse,
+  parseFiscalizacionModeResponse,
   parseFormasPagoResponse,
   parseStatusResponse,
   parseWifiConnectResponse,
@@ -176,5 +178,36 @@ describe("tools-response-parser", () => {
         dataS: "11/11/2026 14:28:31",
       }),
     ).toThrow("Error de impresora al consultar reloj (code: 34)");
+  });
+
+  it("detects and parses StaInf fiscalizacion mode responses", () => {
+    const okItem = { cmd: "StaInf", code: 0, dataS: undefined };
+    expect(isFiscalizacionModeResponse(okItem)).toBe(true);
+    expect(parseFiscalizacionModeResponse(okItem, true)).toEqual({
+      success: true,
+      message: "Fiscalización activada (siFiscaliza).",
+    });
+    expect(parseFiscalizacionModeResponse(okItem, false)).toEqual({
+      success: true,
+      message: "Fiscalización desactivada (noFiscaliza).",
+    });
+
+    expect(
+      isFiscalizacionModeResponse({
+        cmd: "StaInf",
+        code: 0,
+        dataS: "11/11/2026 14:28:31",
+      }),
+    ).toBe(false);
+
+    expect(
+      parseFiscalizacionModeResponse(
+        { cmd: "StaInf", code: 20, dataS: "No permitido" },
+        true,
+      ),
+    ).toEqual({
+      success: false,
+      message: "No permitido",
+    });
   });
 });

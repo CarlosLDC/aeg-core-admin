@@ -1,5 +1,6 @@
 import {
   buildClockReadPayload,
+  buildFiscalizacionModePayload,
   buildFooterReadPayload,
   buildFooterWritePayload,
   buildFormasPagoReadPayload,
@@ -46,12 +47,14 @@ import {
 } from "@/modules/tools/serial/tools-serial-constants";
 import {
   isClockResponse,
+  isFiscalizacionModeResponse,
   isFormasPagoResponse,
   isHeaderFooterReadResponse,
   isLastTransmittedZResponse,
   isStatusResponse,
   isWifiScanResponse,
   parseClockResponse,
+  parseFiscalizacionModeResponse,
   parseFormasPagoResponse,
   parseHeaderFooterResponse,
   parseReportZResponse,
@@ -133,6 +136,16 @@ export function createUsbSerialTransport(
       requireConnected();
       await session.publishFireAndForget(buildRebootPrinterPayload());
       return { success: true, message: "Comando de reinicio enviado a la impresora." };
+    },
+
+    setFiscalizacionMode: async (enabled) => {
+      requireConnected();
+      const response = await session.publishAndAwaitMatcher(
+        buildFiscalizacionModePayload(enabled),
+        isFiscalizacionModeResponse,
+        TOOLS_SERIAL_TIMEOUT_MS.default,
+      );
+      return parseFiscalizacionModeResponse(response, enabled);
     },
 
     listReportZ: async () => {

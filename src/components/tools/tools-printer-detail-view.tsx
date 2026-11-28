@@ -15,12 +15,14 @@ import {
   ToolsSectionHeading,
   toolsSubsectionClass,
 } from "@/components/tools/tools-ui";
+import { ToolsFiscalizacionModeSection } from "@/components/tools/tools-fiscalizacion-mode-section";
 import { ToolsPrinterStatusBar } from "@/components/tools/tools-printer-status-bar";
 import { ToolsPrinterTransportShell } from "@/components/tools/tools-printer-transport-shell";
 import { ToolsRebootPrinterButton } from "@/components/tools/tools-reboot-printer-button";
 import { ToolsReporteZSection } from "@/components/tools/tools-reporte-z-section";
 import { ToolsReprintSection } from "@/components/tools/tools-reprint-section";
 import { ToolsTestDocumentsSection } from "@/components/tools/tools-test-documents-section";
+import { isToolsPrinter277 } from "@/modules/tools/shared/formatters";
 import { useToolsPrinters } from "@/modules/tools/printers/use-tools-printers";
 import { useToolsPrinterConnection } from "@/modules/tools/mqtt/use-tools-mqtt";
 import { useToolsTransportContext } from "@/modules/tools/transport/tools-transport-provider";
@@ -150,6 +152,12 @@ function ToolsPrinterDetailContent({ serial }: ToolsPrinterDetailViewProps) {
         printer={printer}
         remoteActionsDisabled={remoteActionsDisabled}
       />
+      {isToolsPrinter277(printer.serial) ? (
+        <ToolsFiscalizacionModeSection
+          printer={printer}
+          remoteActionsDisabled={remoteActionsDisabled}
+        />
+      ) : null}
     </ToolsPage>
   );
 }

@@ -22,7 +22,9 @@ import {
   STA_EST_CRED_MQTT1,
   STA_GET_ACC_POI,
   STA_MEDIOS_PAGOS,
+  STA_NO_FISCALIZA,
   STA_PIE_FIJ,
+  STA_SI_FISCALIZA,
   STA_ULT_Z_TX_SENI,
   STA_VER_FEC_HOR,
   TEST_NOTE_DATE,
@@ -67,6 +69,10 @@ export function buildFooterReadPayload(): string {
 
 export function buildClockReadPayload(): string {
   return staInfPayload(STA_VER_FEC_HOR);
+}
+
+export function buildFiscalizacionModePayload(enabled: boolean): string {
+  return staInfPayload(enabled ? STA_SI_FISCALIZA : STA_NO_FISCALIZA);
 }
 
 export function buildBrokerStatusPayload(): string {
