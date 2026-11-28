@@ -6,6 +6,7 @@ import { CommercialPaymentMethodBadge } from "@/components/commercial-payments/c
 import { PaymentReceiptScan } from "@/components/commercial-payments/payment-receipt-scan";
 import { FieldLabel, RequiredFieldsLegend } from "@/components/ui/field-label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { useConfirm } from "@/context/confirm-provider";
 import { COMMERCIAL_PAYMENT_METHOD_LABELS } from "@/lib/commercial-payment-form";
 import {
   formatDate,
@@ -44,6 +45,7 @@ export function AssignmentPaymentsSection({
   disabled = false,
   onChange,
 }: AssignmentPaymentsSectionProps) {
+  const confirm = useConfirm();
   const modalTitleId = useId();
   const [scanSession, setScanSession] = useState(0);
   const [modal, setModal] = useState<PaymentModalState | null>(null);
@@ -144,6 +146,24 @@ export function AssignmentPaymentsSection({
     closeModal();
   }
 
+  async function handleRemovePayment(
+    row: AssignmentPaymentDraft,
+    index: number,
+    amountLabel: string,
+  ) {
+    if (disabled) return;
+    const methodLabel = COMMERCIAL_PAYMENT_METHOD_LABELS[row.metodoBanco];
+    const accepted = await confirm({
+      title: "¿Quitar pago de la lista?",
+      message: `¿Seguro que deseas quitar el pago #${index + 1} (${methodLabel} · ${amountLabel})?`,
+      confirmLabel: "Quitar pago",
+      cancelLabel: "Cancelar",
+      destructive: true,
+    });
+    if (!accepted) return;
+    onChange(payments.filter((item) => item.key !== row.key));
+  }
+
   return (
     <div className="space-y-4">
       <PaymentReceiptScan
@@ -237,7 +257,7 @@ export function AssignmentPaymentsSection({
                         type="button"
                         disabled={disabled}
                         onClick={() =>
-                          onChange(payments.filter((item) => item.key !== row.key))
+                          void handleRemovePayment(row, index, amountLabel)
                         }
                         className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-rose-500/[0.06] px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-500/10 disabled:opacity-50 dark:text-rose-400 sm:min-h-8 sm:bg-transparent sm:px-2 sm:py-1"
                         aria-label={`Quitar pago ${index + 1}`}
