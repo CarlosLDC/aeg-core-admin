@@ -94,6 +94,13 @@ function ToolsPrinterDetailContent({ serial }: ToolsPrinterDetailViewProps) {
         logsHref={isAdmin ? toolsPrinterLogsPath(printer.serial) : undefined}
       />
 
+      {isToolsPrinter277(printer.serial) ? (
+        <ToolsFiscalizacionModeSection
+          printer={printer}
+          remoteActionsDisabled={remoteActionsDisabled}
+        />
+      ) : null}
+
       <section className={toolsSubsectionClass}>
         <ToolsSectionHeading
           icon={LayoutGrid}
@@ -152,12 +159,6 @@ function ToolsPrinterDetailContent({ serial }: ToolsPrinterDetailViewProps) {
         printer={printer}
         remoteActionsDisabled={remoteActionsDisabled}
       />
-      {isToolsPrinter277(printer.serial) ? (
-        <ToolsFiscalizacionModeSection
-          printer={printer}
-          remoteActionsDisabled={remoteActionsDisabled}
-        />
-      ) : null}
     </ToolsPage>
   );
 }
