@@ -168,6 +168,23 @@ export async function sendEnajenacionTestInvoice(
   return data;
 }
 
+export async function retryEnajenacionMqtt(
+  printerId: number,
+): Promise<EnajenacionActiveSession> {
+  const { data, status } = await mqttFetch<EnajenacionActiveSession>(
+    `${BASE}/enajenacion/retry`,
+    {
+      method: "POST",
+      body: JSON.stringify({ printerId }),
+    },
+  );
+  ensureMqttSuccess(status, data, "No se pudo iniciar el reintento de enajenación.");
+  if (data === undefined) {
+    throw new ApiError("Respuesta vacía del servidor", 500);
+  }
+  return data;
+}
+
 export async function requestAnnualInspectionStaInf(
   body: AnnualInspectionStaInfRequest,
 ): Promise<AnnualInspectionStaInfResponse> {

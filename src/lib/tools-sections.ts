@@ -9,6 +9,7 @@ import {
   Plug,
   Printer,
   ReceiptText,
+  RotateCcw,
   ScrollText,
   ShieldCheck,
   Wifi,
@@ -19,6 +20,7 @@ import {
   toolsPrinterSummaryPath,
   toolsPrinterWifiPath,
   toolsPrinterBrokerMigrationPath,
+  toolsPrinterEnajenacionPath,
   toolsPrinterPeripheralsPath,
   toolsPrinterTicketCustomizationPath,
 } from "@/lib/resource-routes";
@@ -133,6 +135,13 @@ export const TOOLS_SECTIONS = {
     icon: ShieldCheck,
     tone: "amber",
   },
+  enajenacionRecovery: {
+    id: "enajenacion",
+    title: "Reintentar enajenación",
+    description: "Re-disparar el ritual MQTT de enajenación si falló y ver su progreso en vivo.",
+    icon: RotateCcw,
+    tone: "amber",
+  },
 } as const satisfies Record<string, ToolsSectionConfig>;
 
 export type ToolsSectionKey = keyof typeof TOOLS_SECTIONS;
@@ -145,6 +154,7 @@ export const TOOLS_PRINTER_NAV_SECTIONS = [
   "ticketCustomization",
   "formasPago",
   "peripherals",
+  "enajenacionRecovery",
 ] as const satisfies readonly ToolsSectionKey[];
 
 export type ToolsPrinterNavSectionKey = (typeof TOOLS_PRINTER_NAV_SECTIONS)[number];
@@ -168,6 +178,8 @@ export function toolsPrinterSectionHref(
       return toolsPrinterPeripheralsPath(serial);
     case "brokerMigration":
       return toolsPrinterBrokerMigrationPath(serial);
+    case "enajenacionRecovery":
+      return toolsPrinterEnajenacionPath(serial);
     default: {
       const _exhaustive: never = section;
       return _exhaustive;

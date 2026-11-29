@@ -63,6 +63,10 @@ function ToolsPrinterDetailContent({ serial }: ToolsPrinterDetailViewProps) {
 
   const remoteActionsDisabled = !connection.remoteActionsEnabled;
   const showMacWarning = macRequired && !printer?.macAddress;
+  const isEnajenacionEligible =
+    printer?.status === "asignada" ||
+    printer?.status === "en_consignacion" ||
+    printer?.status === "laboratorio";
 
   if (!printer) {
     return null;
@@ -119,13 +123,20 @@ function ToolsPrinterDetailContent({ serial }: ToolsPrinterDetailViewProps) {
             ) {
               return null;
             }
+            if (
+              sectionKey === "enajenacionRecovery" &&
+              (!isAdmin || !isEnajenacionEligible)
+            ) {
+              return null;
+            }
             const section = TOOLS_SECTIONS[sectionKey];
             const requiresConnection =
               sectionKey !== "summary" &&
               sectionKey !== "wifi" &&
               sectionKey !== "brokerMigration" &&
               sectionKey !== "ticketCustomization" &&
-              sectionKey !== "peripherals";
+              sectionKey !== "peripherals" &&
+              sectionKey !== "enajenacionRecovery";
             return (
               <ToolsNavCard
                 key={section.id}

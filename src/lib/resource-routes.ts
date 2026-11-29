@@ -141,3 +141,7 @@ export function toolsPrinterTicketCustomizationPath(serial: string): string {
 export function toolsPrinterLogsPath(serial: string): string {
   return `${toolsPrinterPath(serial)}/logs`;
 }
+
+export function toolsPrinterEnajenacionPath(serial: string): string {
+  return `${toolsPrinterPath(serial)}/enajenacion`;
+}
