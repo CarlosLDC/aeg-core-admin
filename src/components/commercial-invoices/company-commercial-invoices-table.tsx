@@ -4,8 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
 import {
   CommercialInvoiceCollectionStatusBadge,
+  CommercialInvoiceCompleteActionButton,
+  CommercialInvoiceCompletionBadge,
   CommercialInvoiceModalityBadge,
 } from "@/components/commercial-invoices/commercial-invoice-badges";
+import { CommercialInvoiceCompleteDialog } from "@/components/commercial-invoices/commercial-invoice-complete-dialog";
 import { CommercialInvoiceFormDialog } from "@/components/commercial-invoices/commercial-invoice-form-dialog";
 import { ClickableTableRow } from "@/components/ui/clickable-table-row";
 import { DataTableToolbar } from "@/components/ui/data-table-toolbar";
@@ -43,9 +46,11 @@ import {
   COMMERCIAL_INVOICE_COLLECTION_STATUS_LABELS,
   COMMERCIAL_INVOICE_MODALITY_LABELS,
   formatCommercialInvoiceTitle,
+  isCommercialInvoiceCompleted,
   toCommercialInvoiceRequest,
 } from "@/lib/commercial-invoice-form";
 import {
+  completeCommercialInvoice,
   createCommercialInvoice,
   deleteCommercialInvoice,
   fetchCommercialInvoices,
@@ -67,6 +72,7 @@ import {
   COMMERCIAL_INVOICE_COLLECTION_STATUSES,
   COMMERCIAL_INVOICE_MODALITIES,
   type CommercialInvoiceCollectionStatus,
+  type CommercialInvoiceCompleteRequest,
   type CommercialInvoiceFormValues,
   type CommercialInvoiceModality,
   type CommercialInvoiceResponse,
@@ -111,6 +117,10 @@ export function CompanyCommercialInvoicesTable({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [completingInvoice, setCompletingInvoice] =
+    useState<CommercialInvoiceResponse | null>(null);
+  const [completingSaving, setCompletingSaving] = useState(false);
+  const [completeError, setCompleteError] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
   const [quickFilter, setQuickFilter] =
@@ -351,6 +361,34 @@ export function CompanyCommercialInvoicesTable({
     }
   }
 
+  async function handleCompleteSubmit(body: CommercialInvoiceCompleteRequest) {
+    if (!completingInvoice) return;
+    if (!canModify) {
+      setCompleteError(forbiddenMessage("update", "commercialInvoices"));
+      return;
+    }
+    setCompletingSaving(true);
+    setCompleteError(null);
+    try {
+      const updated = await completeCommercialInvoice(
+        completingInvoice.id,
+        body,
+      );
+      toast.success(
+        `Orden ${formatCommercialInvoiceTitle(updated)} completada.`,
+        { href: commercialInvoicePath(updated.id) },
+      );
+      setCompletingInvoice(null);
+      await loadData({ silent: true });
+    } catch (err) {
+      const message = getCommercialInvoicesErrorMessage(err);
+      setCompleteError(message);
+      toast.error(message);
+    } finally {
+      setCompletingSaving(false);
+    }
+  }
+
   async function handleDelete(invoice: CommercialInvoiceResponse) {
     if (!canDelete) {
       toast.error(forbiddenMessage("delete", "commercialInvoices"));
@@ -575,6 +613,7 @@ export function CompanyCommercialInvoicesTable({
                               )
                             }
                           />
+                          <th className="px-5 py-3 font-medium">Estatus</th>
                           <SortableTableHeader
                             label="Impresoras"
                             sortDirection={
@@ -607,6 +646,7 @@ export function CompanyCommercialInvoicesTable({
                     <tbody>
                       {pagination.paginatedItems.map((invoice) => {
                         const label = formatCommercialInvoiceTitle(invoice);
+                        const completed = isCommercialInvoiceCompleted(invoice);
                         return (
                           <ClickableTableRow
                             key={invoice.id}
@@ -652,6 +692,24 @@ export function CompanyCommercialInvoicesTable({
                                 <CommercialInvoiceCollectionStatusBadge
                                   status={invoice.estadoCobro}
                                 />
+                              </td>
+                              <td
+                                className="px-5 py-3.5"
+                                data-row-click="ignore"
+                              >
+                                <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
+                                  <CommercialInvoiceCompletionBadge
+                                    completed={completed}
+                                  />
+                                  {!completed && canModify ? (
+                                    <CommercialInvoiceCompleteActionButton
+                                      onClick={() => {
+                                        setCompleteError(null);
+                                        setCompletingInvoice(invoice);
+                                      }}
+                                    />
+                                  ) : null}
+                                </div>
                               </td>
                               <td className="px-5 py-3.5 text-card-foreground">
                                 <span className="font-mono text-sm">
@@ -702,6 +760,20 @@ export function CompanyCommercialInvoicesTable({
         error={formError}
         onClose={closeDialog}
         onSubmit={(values) => void handleSubmit(values)}
+      />
+
+      <CommercialInvoiceCompleteDialog
+        invoice={completingInvoice}
+        open={Boolean(completingInvoice)}
+        saving={completingSaving}
+        error={completeError}
+        onClose={() => {
+          if (!completingSaving) {
+            setCompletingInvoice(null);
+            setCompleteError(null);
+          }
+        }}
+        onSubmit={(body) => void handleCompleteSubmit(body)}
       />
     </section>
   );

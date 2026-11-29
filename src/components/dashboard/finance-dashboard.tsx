@@ -8,44 +8,39 @@ import {
   Banknote,
   Building2,
   CheckCircle2,
-  FileClock,
   Plus,
   Printer,
-  ReceiptText,
   RefreshCw,
   Wallet,
 } from "lucide-react";
 import { StatCard } from "@/components/admin/stat-card";
 import {
   CommercialInvoiceCollectionStatusBadge,
+  CommercialInvoiceCompleteActionButton,
   CommercialInvoiceModalityBadge,
 } from "@/components/commercial-invoices/commercial-invoice-badges";
+import { CommercialInvoiceCompleteDialog } from "@/components/commercial-invoices/commercial-invoice-complete-dialog";
 import { CommercialInvoiceFormDialog } from "@/components/commercial-invoices/commercial-invoice-form-dialog";
 import { CommercialPaymentFormDialog } from "@/components/commercial-payments/commercial-payment-form-dialog";
 import { CommercialPaymentMethodBadge } from "@/components/commercial-payments/commercial-payment-method-badge";
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
-import {
-  FinanceCollectionsChart,
-  FinancePortfolioBreakdown,
-} from "@/components/dashboard/finance-collections-chart";
-import { ClickableTableRow } from "@/components/ui/clickable-table-row";
+import { FinanceCollectionsChart } from "@/components/dashboard/finance-collections-chart";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import {
-  TableQuickFilterButton,
-  TableQuickFilters,
-} from "@/components/ui/table-quick-filters";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { useAuth } from "@/context/auth-provider";
 import { useCompanyScope } from "@/context/company-scope-provider";
 import { useToast } from "@/context/toast-provider";
+import { canModifyCommercialInvoiceRecord } from "@/lib/api-permissions";
 import {
   COMMERCIAL_INVOICE_COLLECTION_STATUS_LABELS,
   formatCommercialInvoiceTitle,
+  isCommercialInvoiceCompleted,
   toCommercialInvoiceRequest,
 } from "@/lib/commercial-invoice-form";
 import {
+  completeCommercialInvoice,
   createCommercialInvoice,
   getCommercialInvoicesErrorMessage,
 } from "@/lib/commercial-invoices-api";
@@ -64,7 +59,6 @@ import {
   type FinancePendingStatus,
 } from "@/lib/finance-dashboard-data";
 import {
-  branchPath,
   commercialInvoicePath,
   commercialInvoicesListPath,
   commercialPaymentPath,
@@ -73,9 +67,14 @@ import {
   printersListPath,
 } from "@/lib/resource-routes";
 import { cn } from "@/lib/utils";
-import type { CommercialInvoiceFormValues } from "@/types/commercial-invoice";
+import type {
+  CommercialInvoiceCompleteRequest,
+  CommercialInvoiceFormValues,
+  CommercialInvoiceResponse,
+} from "@/types/commercial-invoice";
 import type { CommercialPaymentFormValues } from "@/types/commercial-payment";
 
+type PendingViewMode = "debtors" | "orders";
 type PendingStatusFilter = "all" | FinancePendingStatus;
 
 function ageBadgeClass(ageDays: number): string {
@@ -88,28 +87,21 @@ function ageBadgeClass(ageDays: number): string {
   return "border-border bg-foreground/5 text-muted";
 }
 
-function alertToneClass(tone: "rose" | "amber" | "sky"): string {
+function alertChipClass(tone: "rose" | "amber" | "sky"): string {
   switch (tone) {
     case "rose":
-      return "border-rose-500/25 bg-rose-500/[0.06] hover:border-rose-500/45";
+      return "border-rose-500/30 bg-rose-500/[0.07] text-rose-700 hover:border-rose-500/50 dark:text-rose-300";
     case "amber":
-      return "border-amber-500/25 bg-amber-500/[0.06] hover:border-amber-500/45";
+      return "border-amber-500/30 bg-amber-500/[0.07] text-amber-800 hover:border-amber-500/50 dark:text-amber-200";
     case "sky":
-      return "border-sky-500/25 bg-sky-500/[0.06] hover:border-sky-500/45";
+      return "border-sky-500/30 bg-sky-500/[0.07] text-sky-700 hover:border-sky-500/50 dark:text-sky-300";
   }
 }
 
-function alertIconClass(tone: "rose" | "amber" | "sky"): string {
-  switch (tone) {
-    case "rose":
-      return "text-rose-600 dark:text-rose-400";
-    case "amber":
-      return "text-amber-600 dark:text-amber-400";
-    case "sky":
-      return "text-sky-600 dark:text-sky-400";
-  }
-}
-
+/**
+ * Dashboard minimalista de cobranza enfocado en quiénes faltan por pagar,
+ * métricas inmediatas y registro rápido de pagos.
+ */
 export function FinanceDashboard() {
   const { user } = useAuth();
   const { scope, loading: scopeLoading } = useCompanyScope();
@@ -121,8 +113,8 @@ export function FinanceDashboard() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [pendingStatusFilter, setPendingStatusFilter] =
-    useState<PendingStatusFilter>("all");
+  const [viewMode, setViewMode] = useState<PendingViewMode>("debtors");
+  const [statusFilter, setStatusFilter] = useState<PendingStatusFilter>("all");
 
   // Modal de pago comercial
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
@@ -137,6 +129,16 @@ export function FinanceDashboard() {
   const [invoiceDialogOpen, setInvoiceDialogOpen] = useState(false);
   const [savingInvoice, setSavingInvoice] = useState(false);
   const [invoiceFormError, setInvoiceFormError] = useState<string | null>(null);
+
+  // Modal de completar orden
+  const [completingInvoice, setCompletingInvoice] =
+    useState<CommercialInvoiceResponse | null>(null);
+  const [completingSaving, setCompletingSaving] = useState(false);
+  const [completeError, setCompleteError] = useState<string | null>(null);
+
+  const canModifyInvoice = user
+    ? canModifyCommercialInvoiceRecord(user.role)
+    : false;
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -181,23 +183,24 @@ export function FinanceDashboard() {
     return counts;
   }, [snapshot]);
 
-  const filteredPendingRows = useMemo(() => {
+  const visibleOrders = useMemo(() => {
     if (!snapshot) return [];
-    const rows =
-      pendingStatusFilter === "all"
+    const list =
+      statusFilter === "all"
         ? snapshot.pendingInvoices
-        : snapshot.pendingInvoices.filter(
-            (row) => row.status === pendingStatusFilter,
-          );
-    return rows.slice(0, 10);
-  }, [snapshot, pendingStatusFilter]);
+        : snapshot.pendingInvoices.filter((row) => row.status === statusFilter);
+    return list.slice(0, 10);
+  }, [snapshot, statusFilter]);
 
-  const totalFilteredPendingCount = useMemo(() => {
-    if (!snapshot) return 0;
-    return pendingStatusFilter === "all"
-      ? snapshot.pendingInvoices.length
-      : pendingCountsByStatus[pendingStatusFilter];
-  }, [snapshot, pendingStatusFilter, pendingCountsByStatus]);
+  const visibleDebtors = useMemo(
+    () => (snapshot ? snapshot.debtors.slice(0, 10) : []),
+    [snapshot],
+  );
+
+  const recentPayments = useMemo(
+    () => (snapshot ? snapshot.recentPayments.slice(0, 5) : []),
+    [snapshot],
+  );
 
   const prioritizedInvoicesForPayment = useMemo(() => {
     if (!snapshot) return [];
@@ -215,11 +218,11 @@ export function FinanceDashboard() {
     });
   }, [snapshot]);
 
-  function openQuickPayment(invoiceId?: number) {
+  function openPaymentModal(invoiceId?: number, lockInvoice = true) {
     setPaymentFormError(null);
     if (invoiceId != null) {
       setPaymentDefaultInvoiceId(invoiceId);
-      setPaymentLockInvoice(true);
+      setPaymentLockInvoice(lockInvoice);
     } else {
       setPaymentDefaultInvoiceId(
         snapshot?.pendingInvoices[0]?.invoice.id ?? null,
@@ -280,591 +283,534 @@ export function FinanceDashboard() {
     }
   }
 
+  async function handleCompleteSubmit(body: CommercialInvoiceCompleteRequest) {
+    if (!completingInvoice) return;
+    setCompletingSaving(true);
+    setCompleteError(null);
+    try {
+      const updated = await completeCommercialInvoice(
+        completingInvoice.id,
+        body,
+      );
+      toast.success(
+        `Orden ${formatCommercialInvoiceTitle(updated)} completada.`,
+        { href: commercialInvoicePath(updated.id) },
+      );
+      setCompletingInvoice(null);
+      await load();
+    } catch (err) {
+      const message = getCommercialInvoicesErrorMessage(err);
+      setCompleteError(message);
+      toast.error(message);
+    } finally {
+      setCompletingSaving(false);
+    }
+  }
+
   if (!user) return null;
 
   const kpis = snapshot?.kpis;
-  const quickLinks = [
-    {
-      label: "Por cobrar",
-      href: `${commercialInvoicesListPath}?filter=pending`,
-      icon: Wallet,
-    },
-    {
-      label: "Todas las órdenes",
-      href: commercialInvoicesListPath,
-      icon: ReceiptText,
-    },
-    {
-      label: "Pagos",
-      href: commercialPaymentsListPath,
-      icon: Banknote,
-    },
-    {
-      label: "Empresas",
-      href: "/branches",
-      icon: Building2,
-    },
-    {
-      label: "Impresoras",
-      href: printersListPath,
-      icon: Printer,
-    },
-  ];
-
-  const heroSummary = kpis
-    ? kpis.pendingInvoicesCount > 0
-      ? `Tienes ${kpis.pendingInvoicesCount} ${kpis.pendingInvoicesCount === 1 ? "orden por cobrar" : "órdenes por cobrar"} en ${kpis.debtorCompaniesCount} ${kpis.debtorCompaniesCount === 1 ? "empresa" : "empresas"} · Saldo pendiente conocido: ${formatMoney(kpis.totalPendingBalance)}.`
-      : "No hay órdenes pendientes de cobro en este momento."
-    : "Resumen de cobranza, saldos pendientes y recaudación comercial.";
 
   return (
-    <div className="admin-content-stack">
-      <section className="relative overflow-hidden rounded-xl border border-border bg-gradient-to-br from-card via-card to-accent/5 p-5 shadow-sm sm:p-6">
-        <div
-          className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-accent/10 blur-3xl"
-          aria-hidden
-        />
-        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight text-card-foreground sm:text-2xl">
-              Control de cobranza
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-              {heroSummary}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 self-start">
-            <button
-              type="button"
-              onClick={() => openQuickPayment()}
-              disabled={!snapshot || snapshot.allInvoices.length === 0}
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Plus className="size-4" aria-hidden />
-              Registrar pago
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setInvoiceFormError(null);
-                setInvoiceDialogOpen(true);
-              }}
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-foreground/5"
-            >
-              <ReceiptText className="size-4" aria-hidden />
-              Nueva orden
-            </button>
-            <button
-              type="button"
-              onClick={() => void load()}
-              disabled={loading}
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-50"
-            >
-              <RefreshCw
-                className={cn("size-4", loading && "animate-spin")}
-                aria-hidden
-              />
-              Actualizar
-            </button>
-          </div>
+    <div className="space-y-6">
+      {/* Cabecera simple con acciones principales */}
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Cobranza
+          </h1>
+          <p className="mt-0.5 text-sm text-muted">
+            Control de pagos pendientes
+          </p>
         </div>
 
-        <nav
-          className="relative mt-5 flex flex-wrap gap-2 border-t border-border/80 pt-5"
-          aria-label="Accesos rápidos de cobranza"
-        >
-          {quickLinks.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="inline-flex items-center gap-2 rounded-lg border border-border bg-background/80 px-3 py-2 text-sm font-medium text-foreground transition-colors hover:border-accent/40 hover:bg-accent/5"
-              >
-                <Icon className="size-4 text-accent" aria-hidden />
-                {item.label}
-                <ArrowRight className="size-3.5 text-muted" aria-hidden />
-              </Link>
-            );
-          })}
-        </nav>
-      </section>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void load()}
+            disabled={loading}
+            title="Actualizar datos"
+            aria-label="Actualizar datos"
+            className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-card text-muted transition hover:bg-foreground/5 hover:text-foreground disabled:opacity-50"
+          >
+            <RefreshCw
+              className={cn("size-4", loading && "animate-spin")}
+              aria-hidden
+            />
+          </button>
 
-      {loadError && (
-        <ErrorState
-          message={loadError}
-          onRetry={() => void load()}
-          retrying={loading}
-        />
-      )}
+          <button
+            type="button"
+            onClick={() => {
+              setInvoiceFormError(null);
+              setInvoiceDialogOpen(true);
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-sm font-medium text-card-foreground transition hover:bg-foreground/5"
+          >
+            <Plus className="size-4" aria-hidden />
+            Nueva orden
+          </button>
 
-      {snapshot && snapshot.loadWarnings.length > 0 && (
-        <p
-          role="status"
-          className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200"
-        >
-          {snapshot.loadWarnings.join(" ")}
-        </p>
-      )}
+          <button
+            type="button"
+            onClick={() => openPaymentModal(undefined, false)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-medium text-accent-foreground shadow-sm transition hover:opacity-95"
+          >
+            <Banknote className="size-4" aria-hidden />
+            Registrar pago
+          </button>
+        </div>
+      </header>
 
-      {loading && !snapshot ? (
+      {loadError ? (
+        <ErrorState message={loadError} onRetry={() => void load()} />
+      ) : null}
+
+      {(loading || scopeLoading) && !snapshot && !loadError ? (
         <DashboardSkeleton />
-      ) : snapshot && kpis ? (
+      ) : null}
+
+      {snapshot && kpis ? (
         <>
-          <section aria-labelledby="finance-kpis">
-            <h2 id="finance-kpis" className="sr-only">
-              Indicadores financieros clave
-            </h2>
-            <div className="grid grid-cols-2 items-stretch gap-4 sm:gap-6 lg:grid-cols-4">
-              <StatCard
-                title="Saldo por cobrar"
-                value={formatMoney(kpis.totalPendingBalance)}
-                icon={Wallet}
-                href={`${commercialInvoicesListPath}?filter=pending`}
-                hint={`${kpis.pendingInvoicesCount} órdenes en ${kpis.debtorCompaniesCount} empresas${kpis.unpricedPendingCount > 0 ? ` · ${kpis.unpricedPendingCount} sin monto` : ""}`}
-              />
-              <StatCard
-                title="Cobrado este mes"
-                value={formatMoney(kpis.collectedThisMonth)}
-                icon={Banknote}
-                href={commercialPaymentsListPath}
-                change={
-                  kpis.collectedMonthDeltaPct != null
-                    ? `${kpis.collectedMonthDeltaPct >= 0 ? "+" : ""}${kpis.collectedMonthDeltaPct}%`
-                    : undefined
-                }
-                trend={
-                  kpis.collectedMonthDeltaPct != null
-                    ? kpis.collectedMonthDeltaPct >= 0
-                      ? "up"
-                      : "down"
-                    : undefined
-                }
-                hint={
-                  kpis.collectedMonthDeltaPct == null
-                    ? `${kpis.paymentsThisMonthCount} pago${kpis.paymentsThisMonthCount === 1 ? "" : "s"} en ${kpis.currentMonthLabel}`
-                    : undefined
-                }
-              />
-              <StatCard
-                title="Por facturar"
-                value={String(kpis.toInvoiceCount)}
-                icon={FileClock}
-                href={`${commercialInvoicesListPath}?estadoCobro=POR_FACTURAR`}
-                hint={`${kpis.missingNumberPendingCount} sin N° orden · ${kpis.unpricedPendingCount} sin monto`}
-              />
-              <StatCard
-                title="Equipos a crédito"
-                value={String(kpis.creditPrintersCount)}
-                icon={Printer}
-                href={`${printersListPath}?status=a_credito`}
-                hint={`${kpis.consignmentPrintersCount} en consignación · ${kpis.unlinkedBillablePrintersCount} sin orden`}
-              />
+          {snapshot.loadWarnings.length > 0 ? (
+            <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3.5 py-2 text-xs text-amber-800 dark:text-amber-200">
+              <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
+              <span>
+                Vista parcial: {snapshot.loadWarnings.join(" ")}
+              </span>
             </div>
-          </section>
+          ) : null}
 
+          {/* 3 KPIs esenciales */}
           <section
-            aria-labelledby="finance-collections-queue"
-            className="grid grid-cols-1 gap-6 xl:grid-cols-3 xl:items-start"
+            aria-label="Métricas principales de cobranza"
+            className="grid gap-4 sm:grid-cols-3"
           >
-            <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm xl:col-span-2">
-              <div className="flex flex-col gap-2 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                <div>
-                  <h2
-                    id="finance-collections-queue"
-                    className="text-base font-semibold text-card-foreground"
-                  >
-                    Quiénes faltan por pagar
-                  </h2>
-                  <p className="text-xs text-muted">
-                    Ordenado por prioridad de cobro y antigüedad
-                  </p>
-                </div>
-                <Link
-                  href={`${commercialInvoicesListPath}?filter=pending`}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
-                >
-                  Ver todas ({snapshot.pendingInvoices.length})
-                  <ArrowRight className="size-3.5" aria-hidden />
-                </Link>
-              </div>
-
-              {snapshot.pendingInvoices.length === 0 ? (
-                <div className="p-6">
-                  <EmptyState
-                    compact
-                    icon={CheckCircle2}
-                    title="¡Todo cobrado!"
-                    description="No hay órdenes con saldo pendiente, pago parcial, deuda de IVA o por facturar."
-                  />
-                </div>
-              ) : (
-                <>
-                  <TableQuickFilters>
-                    <TableQuickFilterButton
-                      active={pendingStatusFilter === "all"}
-                      onClick={() => setPendingStatusFilter("all")}
-                    >
-                      Todas ({snapshot.pendingInvoices.length})
-                    </TableQuickFilterButton>
-                    {FINANCE_PENDING_STATUSES.map((status) => (
-                      <TableQuickFilterButton
-                        key={status}
-                        active={pendingStatusFilter === status}
-                        onClick={() => setPendingStatusFilter(status)}
-                      >
-                        {COMMERCIAL_INVOICE_COLLECTION_STATUS_LABELS[status]} (
-                        {pendingCountsByStatus[status]})
-                      </TableQuickFilterButton>
-                    ))}
-                  </TableQuickFilters>
-
-                  {filteredPendingRows.length === 0 ? (
-                    <div className="p-6">
-                      <EmptyState
-                        compact
-                        title="Sin órdenes en este estado"
-                        description="Prueba con otra pestaña para ver el resto de órdenes pendientes."
-                      />
-                    </div>
-                  ) : (
-                    <TableScroll>
-                      <table className="w-full min-w-[680px] text-left text-sm">
-                        <thead>
-                          <tr className="border-b border-border bg-foreground/[0.02] text-muted">
-                            <th className="px-4 py-2.5 font-medium">Empresa</th>
-                            <th className="px-4 py-2.5 font-medium">Orden</th>
-                            <th className="px-4 py-2.5 font-medium">
-                              Estado · Antigüedad
-                            </th>
-                            <th className="px-4 py-2.5 font-medium">
-                              Saldo / Avance
-                            </th>
-                            <th className="px-4 py-2.5 text-right font-medium">
-                              Acción
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {filteredPendingRows.map((row) => {
-                            const companyHref =
-                              row.branchId != null
-                                ? branchPath(row.branchId)
-                                : row.companyId != null
-                                  ? companyPath(row.companyId)
-                                  : undefined;
-                            const invoiceLabel = formatCommercialInvoiceTitle(
-                              row.invoice,
-                            );
-
-                            return (
-                              <tr
-                                key={row.invoice.id}
-                                className="border-b border-border/70 transition-colors last:border-b-0 hover:bg-foreground/[0.02]"
-                              >
-                                <td className="max-w-[200px] px-4 py-3">
-                                  <TruncatedText
-                                    href={companyHref}
-                                    maxClassName="max-w-[180px]"
-                                    className="font-medium text-card-foreground"
-                                  >
-                                    {row.companyName}
-                                  </TruncatedText>
-                                  <p className="mt-0.5 truncate font-mono text-xs text-muted">
-                                    {row.companyRif ?? "Sin RIF"}
-                                    {row.contactSummary
-                                      ? ` · ${row.contactSummary}`
-                                      : ""}
-                                  </p>
-                                </td>
-                                <td className="px-4 py-3">
-                                  <Link
-                                    href={commercialInvoicePath(row.invoice.id)}
-                                    className="font-mono font-medium text-accent hover:underline"
-                                  >
-                                    {invoiceLabel}
-                                  </Link>
-                                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                    <CommercialInvoiceModalityBadge
-                                      modality={row.invoice.modalidad}
-                                    />
-                                    <span className="text-xs text-muted tabular-nums">
-                                      {row.invoice.printerCount}{" "}
-                                      {row.invoice.printerCount === 1
-                                        ? "imp."
-                                        : "imps."}
-                                    </span>
-                                  </div>
-                                </td>
-                                <td className="px-4 py-3">
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    <CommercialInvoiceCollectionStatusBadge
-                                      status={row.invoice.estadoCobro}
-                                    />
-                                    <span
-                                      className={cn(
-                                        "inline-flex shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums",
-                                        ageBadgeClass(row.ageDays),
-                                      )}
-                                      title={`Creada el ${formatDate(row.invoice.createdAt)}`}
-                                    >
-                                      {row.ageDays} d
-                                    </span>
-                                  </div>
-                                </td>
-                                <td className="px-4 py-3">
-                                  <div className="font-mono text-sm font-semibold tabular-nums text-card-foreground">
-                                    {row.remainingAmount != null
-                                      ? formatMoney(row.remainingAmount)
-                                      : "Sin monto"}
-                                  </div>
-                                  {row.invoice.montoTotal != null ? (
-                                    <div className="mt-1 space-y-1">
-                                      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-foreground/10">
-                                        <div
-                                          className="h-full rounded-full bg-emerald-500"
-                                          style={{
-                                            width: `${row.paidPct ?? 0}%`,
-                                          }}
-                                        />
-                                      </div>
-                                      <p className="font-mono text-[11px] tabular-nums text-muted">
-                                        Abonado{" "}
-                                        {formatMoney(
-                                          row.invoice.paidAmountTotal,
-                                        )}{" "}
-                                        / {formatMoney(row.invoice.montoTotal)}
-                                      </p>
-                                    </div>
-                                  ) : (
-                                    <p className="mt-0.5 text-xs text-muted">
-                                      Abonado{" "}
-                                      {formatMoney(row.invoice.paidAmountTotal)}
-                                    </p>
-                                  )}
-                                </td>
-                                <td className="px-4 py-3 text-right">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      openQuickPayment(row.invoice.id)
-                                    }
-                                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-2.5 py-1.5 text-xs font-medium text-accent-foreground transition-opacity hover:opacity-90"
-                                  >
-                                    <Plus className="size-3.5" aria-hidden />
-                                    Registrar pago
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </TableScroll>
-                  )}
-
-                  {totalFilteredPendingCount > filteredPendingRows.length ? (
-                    <div className="border-t border-border bg-foreground/[0.015] px-4 py-3 text-right sm:px-5">
-                      <Link
-                        href={
-                          pendingStatusFilter === "all"
-                            ? `${commercialInvoicesListPath}?filter=pending`
-                            : `${commercialInvoicesListPath}?estadoCobro=${pendingStatusFilter}`
-                        }
-                        className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
-                      >
-                        Ver las {totalFilteredPendingCount} órdenes en el
-                        listado
-                        <ArrowRight className="size-3.5" aria-hidden />
-                      </Link>
-                    </div>
-                  ) : null}
-                </>
-              )}
-            </div>
-
-            <div className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5 xl:col-span-1">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-semibold text-card-foreground">
-                    Empresas con saldo pendiente
-                  </h3>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Deuda agrupada por cliente para gestión de cobranza
-                  </p>
-                </div>
-                <span className="rounded-full bg-foreground/5 px-2.5 py-0.5 text-xs font-medium tabular-nums text-muted">
-                  {snapshot.debtors.length}
-                </span>
-              </div>
-
-              {snapshot.debtors.length === 0 ? (
-                <p className="mt-5 text-sm text-muted">
-                  Ninguna empresa presenta saldos pendientes.
-                </p>
-              ) : (
-                <ul className="mt-4 space-y-2.5">
-                  {snapshot.debtors.slice(0, 8).map((debtor) => {
-                    const href =
-                      debtor.branchId != null
-                        ? branchPath(debtor.branchId)
-                        : debtor.companyId != null
-                          ? companyPath(debtor.companyId)
-                          : undefined;
-                    return (
-                      <li
-                        key={debtor.key}
-                        className="rounded-lg border border-border bg-background/50 p-3 transition-colors hover:border-accent/35"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0 flex-1">
-                            {href ? (
-                              <Link
-                                href={href}
-                                className="block truncate text-sm font-semibold text-card-foreground hover:text-accent hover:underline"
-                              >
-                                {debtor.companyName}
-                              </Link>
-                            ) : (
-                              <p className="truncate text-sm font-semibold text-card-foreground">
-                                {debtor.companyName}
-                              </p>
-                            )}
-                            <p className="mt-0.5 truncate font-mono text-xs text-muted">
-                              {debtor.companyRif ?? "Sin RIF"}
-                            </p>
-                          </div>
-                          <div className="shrink-0 text-right">
-                            <p className="font-mono text-sm font-semibold tabular-nums text-card-foreground">
-                              {debtor.totalPendingBalance > 0
-                                ? formatMoney(debtor.totalPendingBalance)
-                                : "Sin monto"}
-                            </p>
-                            {debtor.unpricedOrdersCount > 0 &&
-                            debtor.totalPendingBalance > 0 ? (
-                              <p className="text-[11px] text-amber-700 dark:text-amber-300">
-                                +{debtor.unpricedOrdersCount} sin monto
-                              </p>
-                            ) : null}
-                          </div>
-                        </div>
-
-                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                          <span>
-                            {debtor.pendingOrdersCount}{" "}
-                            {debtor.pendingOrdersCount === 1
-                              ? "orden"
-                              : "órdenes"}{" "}
-                            · {debtor.printersCount}{" "}
-                            {debtor.printersCount === 1 ? "imp." : "imps."}
-                          </span>
-                          <span
-                            className={cn(
-                              "rounded-full border px-2 py-0.5 text-[11px] font-medium tabular-nums",
-                              ageBadgeClass(debtor.oldestAgeDays),
-                            )}
-                          >
-                            Máx. {debtor.oldestAgeDays} d
-                          </span>
-                        </div>
-
-                        {debtor.contactPersonName || debtor.contactPhone ? (
-                          <p className="mt-1.5 truncate text-xs text-muted">
-                            {[debtor.contactPersonName, debtor.contactPhone]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          </section>
-
-          <section
-            aria-labelledby="finance-analytics"
-            className="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-stretch"
-          >
-            <h2 id="finance-analytics" className="sr-only">
-              Analítica financiera
-            </h2>
-            <FinanceCollectionsChart data={snapshot.monthlyCollections} />
-            <FinancePortfolioBreakdown
-              statusBreakdown={snapshot.statusBreakdown}
-              paymentMethodBreakdown={snapshot.paymentMethodBreakdown}
-              paymentMethodPeriodLabel={snapshot.paymentMethodPeriodLabel}
+            <StatCard
+              title="Por cobrar"
+              value={formatMoney(kpis.totalPendingBalance)}
+              icon={Wallet}
+              hint={`${kpis.debtorCompaniesCount} empresa${kpis.debtorCompaniesCount === 1 ? "" : "s"} · ${kpis.pendingInvoicesCount} orden${kpis.pendingInvoicesCount === 1 ? "" : "es"}`}
+              href={commercialInvoicesListPath}
+            />
+            <StatCard
+              title="Cobrado este mes"
+              value={formatMoney(kpis.collectedThisMonth)}
+              icon={Banknote}
+              hint={`${kpis.paymentsThisMonthCount} pago${kpis.paymentsThisMonthCount === 1 ? "" : "s"} en ${kpis.currentMonthLabel}`}
+              change={
+                kpis.collectedMonthDeltaPct != null
+                  ? `${kpis.collectedMonthDeltaPct >= 0 ? "+" : ""}${kpis.collectedMonthDeltaPct}% vs. mes ant.`
+                  : undefined
+              }
+              trend={
+                kpis.collectedMonthDeltaPct != null
+                  ? kpis.collectedMonthDeltaPct >= 0
+                    ? "up"
+                    : "down"
+                  : undefined
+              }
+              href={commercialPaymentsListPath}
+            />
+            <StatCard
+              title="Equipos a crédito"
+              value={String(kpis.creditPrintersCount)}
+              icon={Printer}
+              hint={
+                kpis.consignmentPrintersCount > 0
+                  ? `+ ${kpis.consignmentPrintersCount} en consignación`
+                  : "Equipos en cartera pendiente"
+              }
+              href={printersListPath}
             />
           </section>
 
-          <section
-            aria-labelledby="finance-operations"
-            className="grid grid-cols-1 gap-6 xl:grid-cols-3 xl:items-start"
-          >
-            <div className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5 xl:col-span-1">
-              <h2
-                id="finance-operations"
-                className="text-base font-semibold text-card-foreground"
-              >
-                Atención requerida
-              </h2>
-              <p className="mt-0.5 text-xs text-muted">
-                Recordatorios automáticos de facturación y seguimiento
-              </p>
+          {/* Alertas compactas opcionales */}
+          {snapshot.alerts.length > 0 ? (
+            <div
+              aria-label="Avisos de seguimiento"
+              className="flex flex-wrap gap-2"
+            >
+              {snapshot.alerts.map((alert) => (
+                <Link
+                  key={alert.id}
+                  href={alert.href}
+                  title={alert.description}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium transition",
+                    alertChipClass(alert.tone),
+                  )}
+                >
+                  <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
+                  <span>{alert.title}</span>
+                  <span className="rounded-full bg-background/70 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums">
+                    {alert.count}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : null}
 
-              {snapshot.alerts.length === 0 ? (
-                <div className="mt-4 rounded-lg border border-emerald-500/25 bg-emerald-500/[0.06] px-3.5 py-4 text-sm text-emerald-800 dark:text-emerald-200">
-                  Sin alertas pendientes. Todas las órdenes y equipos vinculados
-                  están al día.
-                </div>
-              ) : (
-                <ul className="mt-4 space-y-2.5">
-                  {snapshot.alerts.map((alert) => (
-                    <li key={alert.id}>
-                      <Link
-                        href={alert.href}
-                        className={cn(
-                          "flex items-start gap-3 rounded-lg border p-3 transition-colors",
-                          alertToneClass(alert.tone),
-                        )}
-                      >
-                        <AlertTriangle
-                          className={cn(
-                            "mt-0.5 size-4 shrink-0",
-                            alertIconClass(alert.tone),
-                          )}
-                          aria-hidden
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-card-foreground">
-                            {alert.title}
-                          </p>
-                          <p className="mt-0.5 text-xs text-muted">
-                            {alert.description}
-                          </p>
-                        </div>
-                        <ArrowRight
-                          className="mt-0.5 size-4 shrink-0 text-muted"
-                          aria-hidden
-                        />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
+          {/* Bloque principal: Quiénes faltan por pagar */}
+          <section className="rounded-xl border border-border bg-card shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+              <div>
+                <h2 className="text-base font-semibold text-card-foreground">
+                  Quiénes faltan por pagar
+                </h2>
+                <p className="text-xs text-muted">
+                  Ordenados por mayor saldo y antigüedad para cobro inmediato
+                </p>
+              </div>
+
+              <div className="inline-flex rounded-lg border border-border bg-background p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("debtors")}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 font-medium transition",
+                    viewMode === "debtors"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted hover:text-foreground",
+                  )}
+                >
+                  Por empresa ({snapshot.debtors.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("orders")}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 font-medium transition",
+                    viewMode === "orders"
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted hover:text-foreground",
+                  )}
+                >
+                  Por orden ({snapshot.pendingInvoices.length})
+                </button>
+              </div>
             </div>
 
-            <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm xl:col-span-2">
-              <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-4 sm:px-5">
+            {viewMode === "orders" && snapshot.pendingInvoices.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-border/70 px-5 py-2.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter("all")}
+                  className={cn(
+                    "rounded-full border px-2.5 py-1 font-medium transition",
+                    statusFilter === "all"
+                      ? "border-foreground/20 bg-foreground/10 text-foreground"
+                      : "border-transparent text-muted hover:bg-foreground/5 hover:text-foreground",
+                  )}
+                >
+                  Todas ({snapshot.pendingInvoices.length})
+                </button>
+                {FINANCE_PENDING_STATUSES.map((st) => {
+                  const count = pendingCountsByStatus[st];
+                  if (count === 0) return null;
+                  return (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setStatusFilter(st)}
+                      className={cn(
+                        "rounded-full border px-2.5 py-1 font-medium transition",
+                        statusFilter === st
+                          ? "border-foreground/20 bg-foreground/10 text-foreground"
+                          : "border-transparent text-muted hover:bg-foreground/5 hover:text-foreground",
+                      )}
+                    >
+                      {COMMERCIAL_INVOICE_COLLECTION_STATUS_LABELS[st]} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {snapshot.pendingInvoices.length === 0 ? (
+              <div className="p-6">
+                <EmptyState
+                  compact
+                  icon={CheckCircle2}
+                  title="Todo al día"
+                  description="No hay empresas ni órdenes con saldo pendiente por cobrar."
+                />
+              </div>
+            ) : viewMode === "debtors" ? (
+              <TableScroll>
+                <table className="w-full min-w-[680px] text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-xs font-medium text-muted">
+                      <th className="px-5 py-3">Empresa</th>
+                      <th className="px-4 py-3">Contacto</th>
+                      <th className="px-4 py-3">Órdenes</th>
+                      <th className="px-4 py-3">Antigüedad</th>
+                      <th className="px-4 py-3 text-right">Por cobrar</th>
+                      <th className="px-5 py-3 text-right">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/70">
+                    {visibleDebtors.map((debtor) => (
+                      <tr
+                        key={debtor.key}
+                        className="transition hover:bg-foreground/[0.02]"
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-2">
+                            <Building2
+                              className="size-4 shrink-0 text-muted"
+                              aria-hidden
+                            />
+                            <div className="min-w-0">
+                              {debtor.companyId != null ? (
+                                <Link
+                                  href={companyPath(debtor.companyId)}
+                                  className="font-medium text-card-foreground hover:text-accent hover:underline"
+                                >
+                                  <TruncatedText maxClassName="max-w-[220px]">
+                                    {debtor.companyName}
+                                  </TruncatedText>
+                                </Link>
+                              ) : (
+                                <TruncatedText maxClassName="max-w-[220px] font-medium text-card-foreground">
+                                  {debtor.companyName}
+                                </TruncatedText>
+                              )}
+                              {debtor.companyRif ? (
+                                <p className="font-mono text-xs text-muted">
+                                  {debtor.companyRif}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5 text-xs text-muted">
+                          {debtor.contactPersonName || debtor.contactPhone ? (
+                            <div>
+                              <p className="font-medium text-card-foreground">
+                                {debtor.contactPersonName ?? "Contacto"}
+                              </p>
+                              {debtor.contactPhone ? (
+                                <p>{debtor.contactPhone}</p>
+                              ) : null}
+                            </div>
+                          ) : (
+                            <span>—</span>
+                          )}
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-xs font-medium text-card-foreground">
+                              {debtor.pendingOrdersCount}{" "}
+                              {debtor.pendingOrdersCount === 1
+                                ? "orden"
+                                : "órdenes"}
+                            </span>
+                            {debtor.statuses[0] ? (
+                              <CommercialInvoiceCollectionStatusBadge
+                                status={debtor.statuses[0]}
+                              />
+                            ) : null}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums",
+                              ageBadgeClass(debtor.oldestAgeDays),
+                            )}
+                          >
+                            {debtor.oldestAgeDays} d
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                          <span className="font-mono text-sm font-semibold text-card-foreground">
+                            {formatMoney(debtor.totalPendingBalance)}
+                          </span>
+                          {debtor.unpricedOrdersCount > 0 ? (
+                            <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                              +{debtor.unpricedOrdersCount} sin monto
+                            </p>
+                          ) : null}
+                        </td>
+
+                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openPaymentModal(
+                                debtor.primaryInvoiceId,
+                                debtor.pendingOrdersCount === 1,
+                              )
+                            }
+                            className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground transition hover:border-accent/40 hover:bg-accent/10 hover:text-accent"
+                          >
+                            <Banknote className="size-3.5" aria-hidden />
+                            Cobrar
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableScroll>
+            ) : visibleOrders.length === 0 ? (
+              <div className="p-6">
+                <EmptyState
+                  compact
+                  title="Sin órdenes en este estado"
+                  description="Prueba cambiando el filtro o revisa otra vista."
+                />
+              </div>
+            ) : (
+              <TableScroll>
+                <table className="w-full min-w-[680px] text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-xs font-medium text-muted">
+                      <th className="px-5 py-3">Orden</th>
+                      <th className="px-4 py-3">Empresa</th>
+                      <th className="px-4 py-3">Estado</th>
+                      <th className="px-4 py-3">Antigüedad</th>
+                      <th className="px-4 py-3 text-right">Por cobrar</th>
+                      <th className="px-5 py-3 text-right">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/70">
+                    {visibleOrders.map((row) => (
+                      <tr
+                        key={row.invoice.id}
+                        className="transition hover:bg-foreground/[0.02]"
+                      >
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <Link
+                              href={commercialInvoicePath(row.invoice.id)}
+                              className="font-mono text-xs font-semibold text-accent hover:underline"
+                            >
+                              {formatCommercialInvoiceTitle(row.invoice)}
+                            </Link>
+                            {row.invoice.modalidad ? (
+                              <CommercialInvoiceModalityBadge
+                                modality={row.invoice.modalidad}
+                              />
+                            ) : null}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3.5">
+                          <TruncatedText maxClassName="max-w-[200px] font-medium text-card-foreground">
+                            {row.companyName}
+                          </TruncatedText>
+                          {row.contactSummary ? (
+                            <p className="text-xs text-muted">
+                              {row.contactSummary}
+                            </p>
+                          ) : null}
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <CommercialInvoiceCollectionStatusBadge
+                            status={row.status}
+                          />
+                        </td>
+
+                        <td className="px-4 py-3.5 whitespace-nowrap">
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums",
+                              ageBadgeClass(row.ageDays),
+                            )}
+                          >
+                            {row.ageDays} d
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                          {row.remainingAmount != null ? (
+                            <span className="font-mono text-sm font-semibold text-card-foreground">
+                              {formatMoney(row.remainingAmount)}
+                            </span>
+                          ) : (
+                            <span className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                              Por definir
+                            </span>
+                          )}
+                          {row.paidPct != null && row.paidPct > 0 ? (
+                            <p className="text-[11px] text-muted">
+                              {row.paidPct}% abonado
+                            </p>
+                          ) : null}
+                        </td>
+
+                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {canModifyInvoice &&
+                            !isCommercialInvoiceCompleted(row.invoice) ? (
+                              <CommercialInvoiceCompleteActionButton
+                                size="sm"
+                                className="h-7 px-2.5 text-xs"
+                                onClick={() => {
+                                  setCompleteError(null);
+                                  setCompletingInvoice(row.invoice);
+                                }}
+                              />
+                            ) : null}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openPaymentModal(row.invoice.id, true)
+                              }
+                              className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground transition hover:border-accent/40 hover:bg-accent/10 hover:text-accent"
+                            >
+                              <Banknote className="size-3.5" aria-hidden />
+                              Cobrar
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableScroll>
+            )}
+
+            {snapshot.pendingInvoices.length > 0 ? (
+              <div className="flex items-center justify-between border-t border-border/70 px-5 py-3 text-xs text-muted">
+                <span>
+                  Mostrando{" "}
+                  {viewMode === "debtors"
+                    ? `${visibleDebtors.length} de ${snapshot.debtors.length} empresas`
+                    : `${visibleOrders.length} de ${snapshot.pendingInvoices.length} órdenes`}
+                </span>
+                <Link
+                  href={commercialInvoicesListPath}
+                  className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                >
+                  Ver todas las órdenes
+                  <ArrowRight className="size-3.5" aria-hidden />
+                </Link>
+              </div>
+            ) : null}
+          </section>
+
+          {/* Fila secundaria: Recaudación + Pagos recientes */}
+          <section className="grid gap-6 lg:grid-cols-5">
+            <FinanceCollectionsChart
+              data={snapshot.monthlyCollections}
+              className="lg:col-span-3"
+            />
+
+            <div className="rounded-xl border border-border bg-card p-5 shadow-sm lg:col-span-2">
+              <div className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="text-base font-semibold text-card-foreground">
-                    Últimos pagos registrados
+                    Pagos recientes
                   </h3>
-                  <p className="text-xs text-muted">
-                    Abonos comerciales más recientes
-                  </p>
+                  <p className="text-xs text-muted">Últimos 5 ingresos</p>
                 </div>
                 <Link
                   href={commercialPaymentsListPath}
@@ -875,77 +821,50 @@ export function FinanceDashboard() {
                 </Link>
               </div>
 
-              {snapshot.recentPayments.length === 0 ? (
-                <div className="p-6">
+              {recentPayments.length === 0 ? (
+                <div className="mt-4">
                   <EmptyState
                     compact
-                    title="Aún no hay pagos comerciales registrados"
-                    description="Registra el primer abono desde el botón superior o desde cualquier orden pendiente."
+                    className="py-8"
+                    title="Sin pagos registrados"
+                    description="Cuando registres un abono aparecerá aquí."
                   />
                 </div>
               ) : (
-                <TableScroll>
-                  <table className="w-full min-w-[600px] text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-border bg-foreground/[0.02] text-muted">
-                        <th className="px-4 py-2.5 font-medium">Fecha</th>
-                        <th className="px-4 py-2.5 font-medium">Empresa</th>
-                        <th className="px-4 py-2.5 font-medium">Orden</th>
-                        <th className="px-4 py-2.5 font-medium">Método</th>
-                        <th className="px-4 py-2.5 font-medium">Referencia</th>
-                        <th className="px-4 py-2.5 text-right font-medium">
-                          Monto
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {snapshot.recentPayments.map((payment) => (
-                        <ClickableTableRow
-                          key={payment.id}
-                          href={commercialPaymentPath(payment.id)}
-                        >
-                          <td className="px-4 py-3 whitespace-nowrap text-muted">
-                            {formatDate(payment.fechaPago ?? payment.createdAt)}
-                          </td>
-                          <td className="max-w-[180px] px-4 py-3 text-card-foreground">
-                            <TruncatedText maxClassName="max-w-[160px]">
-                              {payment.clienteComercialNombre ?? "—"}
-                            </TruncatedText>
-                          </td>
-                          <td
-                            className="px-4 py-3 whitespace-nowrap"
-                            data-row-click="ignore"
-                          >
-                            <Link
-                              href={commercialInvoicePath(
-                                payment.facturaComercialId,
-                              )}
-                              className="font-mono text-xs font-medium text-accent hover:underline"
-                            >
-                              {formatCommercialInvoiceTitle({
+                <ul className="mt-4 divide-y divide-border/70">
+                  {recentPayments.map((payment) => (
+                    <li key={payment.id}>
+                      <Link
+                        href={commercialPaymentPath(payment.id)}
+                        className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition hover:bg-foreground/[0.03]"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-card-foreground">
+                            {payment.clienteComercialNombre ??
+                              formatCommercialInvoiceTitle({
                                 id: payment.facturaComercialId,
                                 numeroFactura: payment.numeroFactura,
                               })}
-                            </Link>
-                          </td>
-                          <td className="px-4 py-3">
+                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
+                            <span>
+                              {formatDate(
+                                payment.fechaPago ?? payment.createdAt,
+                              )}
+                            </span>
                             <CommercialPaymentMethodBadge
                               method={payment.metodoBanco}
                             />
-                          </td>
-                          <td className="px-4 py-3 font-mono text-xs text-muted">
-                            <TruncatedText mono maxClassName="max-w-[130px]">
-                              {payment.referencia ?? "—"}
-                            </TruncatedText>
-                          </td>
-                          <td className="px-4 py-3 text-right font-mono font-semibold whitespace-nowrap text-card-foreground">
-                            {formatMoney(payment.monto)}
-                          </td>
-                        </ClickableTableRow>
-                      ))}
-                    </tbody>
-                  </table>
-                </TableScroll>
+                          </div>
+                        </div>
+
+                        <span className="shrink-0 font-mono text-sm font-semibold text-card-foreground">
+                          {formatMoney(payment.monto)}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           </section>
@@ -980,6 +899,20 @@ export function FinanceDashboard() {
           if (!savingInvoice) setInvoiceDialogOpen(false);
         }}
         onSubmit={(values) => void handleInvoiceSubmit(values)}
+      />
+
+      <CommercialInvoiceCompleteDialog
+        invoice={completingInvoice}
+        open={Boolean(completingInvoice)}
+        saving={completingSaving}
+        error={completeError}
+        onClose={() => {
+          if (!completingSaving) {
+            setCompletingInvoice(null);
+            setCompleteError(null);
+          }
+        }}
+        onSubmit={(body) => void handleCompleteSubmit(body)}
       />
     </div>
   );

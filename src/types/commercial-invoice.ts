@@ -37,6 +37,13 @@ export type CommercialInvoiceResponse = {
   paymentCount: number;
   paidAmountTotal: number;
   printerCount: number;
+  completada?: boolean;
+};
+
+export type CommercialInvoiceCompleteRequest = {
+  numeroFactura?: string | null;
+  empresaId?: number | null;
+  montoTotal?: number | null;
 };
 
 export type CommercialInvoiceRequest = {

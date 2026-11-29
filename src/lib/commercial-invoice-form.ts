@@ -111,3 +111,38 @@ export function toCommercialInvoiceRequest(
     montoTotal: parsedMontoTotal,
   };
 }
+
+/** Determina si la orden cuenta con todos los campos clave requeridos por Finanzas. */
+export function isCommercialInvoiceCompleted(
+  invoice: Pick<
+    CommercialInvoiceResponse,
+    "completada" | "numeroFactura" | "montoTotal" | "empresaId"
+  >,
+): boolean {
+  if (typeof invoice.completada === "boolean") {
+    return invoice.completada;
+  }
+  return (
+    Boolean(invoice.numeroFactura?.trim()) &&
+    invoice.montoTotal != null &&
+    invoice.empresaId != null
+  );
+}
+
+/** Indica qué campos clave le faltan por llenar a una orden comercial. */
+export function getCommercialInvoiceMissingFields(
+  invoice: Pick<
+    CommercialInvoiceResponse,
+    "numeroFactura" | "montoTotal" | "empresaId"
+  >,
+): {
+  missingNumeroFactura: boolean;
+  missingMontoTotal: boolean;
+  missingEmpresa: boolean;
+} {
+  return {
+    missingNumeroFactura: !invoice.numeroFactura?.trim(),
+    missingMontoTotal: invoice.montoTotal == null,
+    missingEmpresa: invoice.empresaId == null,
+  };
+}

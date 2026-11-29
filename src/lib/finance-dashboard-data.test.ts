@@ -252,6 +252,7 @@ describe("buildFinanceDashboardMetrics", () => {
 
     // Debtors ranking
     expect(result.debtors[0]?.companyName).toBe("Distribuidora Alfa C.A.");
+    expect(result.debtors[0]?.primaryInvoiceId).toBe(102);
     expect(result.debtors[0]?.totalPendingBalance).toBe(900);
     expect(result.debtors[0]?.pendingOrdersCount).toBe(2);
     expect(result.debtors[0]?.oldestAgeDays).toBe(44);

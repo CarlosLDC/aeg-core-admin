@@ -1,3 +1,4 @@
+import { ClipboardCheck } from "lucide-react";
 import {
   COMMERCIAL_INVOICE_COLLECTION_STATUS_LABELS,
   COMMERCIAL_INVOICE_MODALITY_LABELS,
@@ -70,5 +71,74 @@ export function CommercialInvoiceCollectionStatusBadge({
     >
       {COMMERCIAL_INVOICE_COLLECTION_STATUS_LABELS[status] ?? status}
     </span>
+  );
+}
+
+/** Badge de estatus de completitud ("Completada" / "No completada") para órdenes comerciales. */
+export function CommercialInvoiceCompletionBadge({
+  completed,
+}: {
+  completed: boolean;
+}) {
+  return (
+    <span
+      title={
+        completed
+          ? "La orden tiene número, empresa y monto total completos."
+          : "Faltan datos por completar (número de orden, monto total o empresa)."
+      }
+      className={cn(
+        "inline-flex shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium cursor-help",
+        completed
+          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+          : "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200",
+      )}
+    >
+      {completed ? "Completada" : "No completada"}
+    </span>
+  );
+}
+
+type CommercialInvoiceCompleteActionButtonProps = {
+  onClick: () => void;
+  size?: "sm" | "md";
+  className?: string;
+};
+
+/** Botón de acción rápida ("Completar") con el mismo estilo de "Asignar" y "Enajenar". */
+export function CommercialInvoiceCompleteActionButton({
+  onClick,
+  size = "sm",
+  className,
+}: CommercialInvoiceCompleteActionButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      title="Completar datos faltantes de la orden"
+      aria-label="Completar orden"
+      className={cn(
+        "inline-flex shrink-0 whitespace-nowrap cursor-pointer items-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 border-accent/35 bg-accent/10 text-accent hover:bg-accent/20 dark:border-accent/40 dark:bg-accent/15 dark:text-blue-300 dark:hover:bg-accent/25",
+        size === "sm"
+          ? "gap-1 rounded-md border px-2 py-0.5 text-xs"
+          : "gap-2 rounded-lg border px-3 py-2 text-sm",
+        className,
+      )}
+    >
+      {size === "md" ? (
+        <>
+          <ClipboardCheck className="size-4 shrink-0" aria-hidden />
+          Completar orden
+        </>
+      ) : (
+        <>
+          Completar
+          <ClipboardCheck className="size-3 shrink-0 opacity-80" aria-hidden />
+        </>
+      )}
+    </button>
   );
 }

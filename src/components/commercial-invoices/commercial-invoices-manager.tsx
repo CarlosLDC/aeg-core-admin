@@ -4,8 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
 import {
   CommercialInvoiceCollectionStatusBadge,
+  CommercialInvoiceCompleteActionButton,
+  CommercialInvoiceCompletionBadge,
   CommercialInvoiceModalityBadge,
 } from "@/components/commercial-invoices/commercial-invoice-badges";
+import { CommercialInvoiceCompleteDialog } from "@/components/commercial-invoices/commercial-invoice-complete-dialog";
 import { CommercialInvoiceFormDialog } from "@/components/commercial-invoices/commercial-invoice-form-dialog";
 import { ClickableTableRow } from "@/components/ui/clickable-table-row";
 import { DataTableToolbar } from "@/components/ui/data-table-toolbar";
@@ -49,9 +52,11 @@ import {
   COMMERCIAL_INVOICE_COLLECTION_STATUS_LABELS,
   COMMERCIAL_INVOICE_MODALITY_LABELS,
   formatCommercialInvoiceTitle,
+  isCommercialInvoiceCompleted,
   toCommercialInvoiceRequest,
 } from "@/lib/commercial-invoice-form";
 import {
+  completeCommercialInvoice,
   createCommercialInvoice,
   deleteCommercialInvoice,
   fetchCommercialInvoices,
@@ -75,10 +80,13 @@ import {
   COMMERCIAL_INVOICE_COLLECTION_STATUSES,
   COMMERCIAL_INVOICE_MODALITIES,
   type CommercialInvoiceCollectionStatus,
+  type CommercialInvoiceCompleteRequest,
   type CommercialInvoiceFormValues,
   type CommercialInvoiceModality,
   type CommercialInvoiceResponse,
 } from "@/types/commercial-invoice";
+
+type CompletionFilter = "all" | "incomplete" | "completed";
 
 type InvoiceSortKey =
   | "id"
@@ -106,6 +114,10 @@ export function CommercialInvoicesManager() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [completingInvoice, setCompletingInvoice] =
+    useState<CommercialInvoiceResponse | null>(null);
+  const [completingSaving, setCompletingSaving] = useState(false);
+  const [completeError, setCompleteError] = useState<string | null>(null);
 
   const [search, setSearch] = useTableSearch("/commercial-invoices");
   const [quickFilter, setQuickFilter] = useTableFilter<
@@ -117,6 +129,12 @@ export function CommercialInvoicesManager() {
   const [statusFilter, setStatusFilter] = useTableFilter<
     CommercialInvoiceCollectionStatus | "all"
   >("/commercial-invoices", "estadoCobro", "all");
+  const [completionFilter, setCompletionFilter] =
+    useTableFilter<CompletionFilter>(
+      "/commercial-invoices",
+      "completada",
+      "all",
+    );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -124,6 +142,7 @@ export function CommercialInvoicesManager() {
     const filterParam = params.get("filter");
     const statusParam = params.get("estadoCobro");
     const modalityParam = params.get("modalidad");
+    const completedParam = params.get("completada");
 
     if (
       filterParam === "all" ||
@@ -150,7 +169,12 @@ export function CommercialInvoicesManager() {
     ) {
       setModalityFilter(modalityParam as CommercialInvoiceModality);
     }
-  }, [setModalityFilter, setQuickFilter, setStatusFilter]);
+    if (completedParam === "false" || completedParam === "incomplete") {
+      setCompletionFilter("incomplete");
+    } else if (completedParam === "true" || completedParam === "completed") {
+      setCompletionFilter("completed");
+    }
+  }, [setCompletionFilter, setModalityFilter, setQuickFilter, setStatusFilter]);
 
   const tableColumns = useTableColumnVisibility("commercial-invoices");
   const [sort, setSort] = useState<TableSortState<InvoiceSortKey>>(null);
@@ -209,6 +233,13 @@ export function CommercialInvoicesManager() {
       if (statusFilter !== "all" && invoice.estadoCobro !== statusFilter) {
         return false;
       }
+      const completed = isCommercialInvoiceCompleted(invoice);
+      if (completionFilter === "incomplete" && completed) {
+        return false;
+      }
+      if (completionFilter === "completed" && !completed) {
+        return false;
+      }
       if (!q) return true;
       const modalityLabel =
         COMMERCIAL_INVOICE_MODALITY_LABELS[invoice.modalidad] ??
@@ -226,6 +257,7 @@ export function CommercialInvoicesManager() {
         modalityLabel,
         invoice.estadoCobro,
         statusLabel,
+        completed ? "completada" : "no completada",
         invoice.createdAt,
         formatDate(invoice.createdAt),
       ]
@@ -234,7 +266,14 @@ export function CommercialInvoicesManager() {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [invoices, quickFilter, search, modalityFilter, statusFilter]);
+  }, [
+    invoices,
+    quickFilter,
+    search,
+    modalityFilter,
+    statusFilter,
+    completionFilter,
+  ]);
 
   const sortedInvoices = useMemo(
     () =>
@@ -316,6 +355,34 @@ export function CommercialInvoicesManager() {
       toast.error(message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleCompleteSubmit(body: CommercialInvoiceCompleteRequest) {
+    if (!completingInvoice) return;
+    if (!canModify) {
+      setCompleteError(forbiddenMessage("update", "commercialInvoices"));
+      return;
+    }
+    setCompletingSaving(true);
+    setCompleteError(null);
+    try {
+      const updated = await completeCommercialInvoice(
+        completingInvoice.id,
+        body,
+      );
+      toast.success(
+        `Orden ${formatCommercialInvoiceTitle(updated)} completada.`,
+        { href: commercialInvoicePath(updated.id) },
+      );
+      setCompletingInvoice(null);
+      await reloadInvoices();
+    } catch (err) {
+      const message = getCommercialInvoicesErrorMessage(err);
+      setCompleteError(message);
+      toast.error(message);
+    } finally {
+      setCompletingSaving(false);
     }
   }
 
@@ -462,6 +529,18 @@ export function CommercialInvoicesManager() {
                     })),
                   ],
                 },
+                {
+                  id: "completada",
+                  label: "Estatus",
+                  value: completionFilter,
+                  onChange: (value) =>
+                    setCompletionFilter(value as CompletionFilter),
+                  options: [
+                    filterAllOption(),
+                    { value: "incomplete", label: "No completada" },
+                    { value: "completed", label: "Completada" },
+                  ],
+                },
               ]}
               columns={tableColumns.toolbarColumns}
             />
@@ -516,6 +595,7 @@ export function CommercialInvoicesManager() {
                           <th className="px-5 py-3 font-medium">
                             Estado de cobro
                           </th>
+                          <th className="px-5 py-3 font-medium">Estatus</th>
                           <SortableTableHeader
                             label="Impresoras"
                             sortDirection={
@@ -548,6 +628,7 @@ export function CommercialInvoicesManager() {
                     <tbody>
                       {pagination.paginatedItems.map((invoice) => {
                         const label = formatCommercialInvoiceTitle(invoice);
+                        const completed = isCommercialInvoiceCompleted(invoice);
                         return (
                           <ClickableTableRow
                             key={invoice.id}
@@ -611,6 +692,24 @@ export function CommercialInvoicesManager() {
                                   status={invoice.estadoCobro}
                                 />
                               </td>
+                              <td
+                                className="px-5 py-3.5"
+                                data-row-click="ignore"
+                              >
+                                <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
+                                  <CommercialInvoiceCompletionBadge
+                                    completed={completed}
+                                  />
+                                  {!completed && canModify ? (
+                                    <CommercialInvoiceCompleteActionButton
+                                      onClick={() => {
+                                        setCompleteError(null);
+                                        setCompletingInvoice(invoice);
+                                      }}
+                                    />
+                                  ) : null}
+                                </div>
+                              </td>
                               <td className="px-5 py-3.5 text-card-foreground whitespace-nowrap">
                                 <span className="font-mono text-sm">
                                   {invoice.printerCount}
@@ -658,6 +757,20 @@ export function CommercialInvoicesManager() {
         error={formError}
         onClose={closeDialog}
         onSubmit={(values) => void handleSubmit(values)}
+      />
+
+      <CommercialInvoiceCompleteDialog
+        invoice={completingInvoice}
+        open={Boolean(completingInvoice)}
+        saving={completingSaving}
+        error={completeError}
+        onClose={() => {
+          if (!completingSaving) {
+            setCompletingInvoice(null);
+            setCompleteError(null);
+          }
+        }}
+        onSubmit={(body) => void handleCompleteSubmit(body)}
       />
     </div>
   );

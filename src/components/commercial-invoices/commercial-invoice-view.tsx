@@ -5,8 +5,11 @@ import { CheckCircle2, Loader2, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   CommercialInvoiceCollectionStatusBadge,
+  CommercialInvoiceCompleteActionButton,
+  CommercialInvoiceCompletionBadge,
   CommercialInvoiceModalityBadge,
 } from "@/components/commercial-invoices/commercial-invoice-badges";
+import { CommercialInvoiceCompleteDialog } from "@/components/commercial-invoices/commercial-invoice-complete-dialog";
 import { CommercialInvoiceFormDialog } from "@/components/commercial-invoices/commercial-invoice-form-dialog";
 import { CommercialInvoicePrintersDialog } from "@/components/commercial-invoices/commercial-invoice-printers-dialog";
 import { CommercialPaymentFormDialog } from "@/components/commercial-payments/commercial-payment-form-dialog";
@@ -38,9 +41,11 @@ import {
 } from "@/lib/api-permissions";
 import {
   formatCommercialInvoiceTitle,
+  isCommercialInvoiceCompleted,
   toCommercialInvoiceRequest,
 } from "@/lib/commercial-invoice-form";
 import {
+  completeCommercialInvoice,
   deleteCommercialInvoice,
   fetchCommercialInvoiceById,
   getCommercialInvoicesErrorMessage,
@@ -71,6 +76,7 @@ import {
 } from "@/lib/resource-routes";
 import { hrefForCompany } from "@/lib/table-foreign-hrefs";
 import type {
+  CommercialInvoiceCompleteRequest,
   CommercialInvoiceFormValues,
   CommercialInvoiceResponse,
 } from "@/types/commercial-invoice";
@@ -111,10 +117,13 @@ export function CommercialInvoiceView() {
   const [error, setError] = useState<string | null>(null);
 
   const [editOpen, setEditOpen] = useState(false);
+  const [completeOpen, setCompleteOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [completing, setCompleting] = useState(false);
   const [markingPaid, setMarkingPaid] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [completeError, setCompleteError] = useState<string | null>(null);
 
   const [printersDialogOpen, setPrintersDialogOpen] = useState(false);
   const [savingPrinters, setSavingPrinters] = useState(false);
@@ -467,6 +476,32 @@ export function CommercialInvoiceView() {
     }
   }, [canModify, confirm, invoice, invoicePrinters, reloadAll, toast]);
 
+  async function handleCompleteSubmit(body: CommercialInvoiceCompleteRequest) {
+    if (!invoice) return;
+    if (!canModify) {
+      setCompleteError(forbiddenMessage("update", "commercialInvoices"));
+      return;
+    }
+    setCompleting(true);
+    setCompleteError(null);
+    try {
+      const updated = await completeCommercialInvoice(invoice.id, body);
+      setInvoice(updated);
+      setCompleteOpen(false);
+      toast.success(
+        `Orden ${formatCommercialInvoiceTitle(updated)} completada.`,
+        { href: commercialInvoicePath(updated.id) },
+      );
+      await reloadAll();
+    } catch (err) {
+      const message = getCommercialInvoicesErrorMessage(err);
+      setCompleteError(message);
+      toast.error(message);
+    } finally {
+      setCompleting(false);
+    }
+  }
+
   const detailSteps = useMemo((): DetailPagerStep[] => {
     if (!invoice) return [];
 
@@ -507,6 +542,14 @@ export function CommercialInvoiceView() {
               value={
                 <CommercialInvoiceCollectionStatusBadge
                   status={invoice.estadoCobro}
+                />
+              }
+            />
+            <DetailField
+              label="Estatus"
+              value={
+                <CommercialInvoiceCompletionBadge
+                  completed={isCommercialInvoiceCompleted(invoice)}
                 />
               }
             />
@@ -818,18 +861,29 @@ export function CommercialInvoiceView() {
         error={effectiveError}
         actions={
           invoice ? (
-            <ResourceViewActions
-              onEdit={
-                canModify
-                  ? () => {
-                      setFormError(null);
-                      setEditOpen(true);
-                    }
-                  : undefined
-              }
-              onDelete={canDelete ? () => void handleDelete() : undefined}
-              deleting={deleting}
-            />
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              {canModify && !isCommercialInvoiceCompleted(invoice) ? (
+                <CommercialInvoiceCompleteActionButton
+                  size="md"
+                  onClick={() => {
+                    setCompleteError(null);
+                    setCompleteOpen(true);
+                  }}
+                />
+              ) : null}
+              <ResourceViewActions
+                onEdit={
+                  canModify
+                    ? () => {
+                        setFormError(null);
+                        setEditOpen(true);
+                      }
+                    : undefined
+                }
+                onDelete={canDelete ? () => void handleDelete() : undefined}
+                deleting={deleting}
+              />
+            </div>
           ) : undefined
         }
       >
@@ -849,6 +903,22 @@ export function CommercialInvoiceView() {
             if (!saving) setEditOpen(false);
           }}
           onSubmit={(values) => void handleSubmit(values)}
+        />
+      )}
+
+      {invoice && completeOpen && (
+        <CommercialInvoiceCompleteDialog
+          invoice={invoice}
+          open={completeOpen}
+          saving={completing}
+          error={completeError}
+          onClose={() => {
+            if (!completing) {
+              setCompleteOpen(false);
+              setCompleteError(null);
+            }
+          }}
+          onSubmit={(body) => void handleCompleteSubmit(body)}
         />
       )}
 

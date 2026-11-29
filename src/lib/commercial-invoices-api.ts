@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api";
 import { ApiError } from "@/types/auth";
 import type {
+  CommercialInvoiceCompleteRequest,
   CommercialInvoicePrintersRequest,
   CommercialInvoiceRequest,
   CommercialInvoiceResponse,
@@ -69,6 +70,16 @@ export async function markCommercialInvoiceAsPaid(
 ): Promise<CommercialInvoiceResponse> {
   return apiFetch<CommercialInvoiceResponse>(`${BASE}/${id}/mark-paid`, {
     method: "POST",
+  });
+}
+
+export async function completeCommercialInvoice(
+  id: number,
+  body: CommercialInvoiceCompleteRequest,
+): Promise<CommercialInvoiceResponse> {
+  return apiFetch<CommercialInvoiceResponse>(`${BASE}/${id}/complete`, {
+    method: "POST",
+    body: JSON.stringify(body),
   });
 }
 

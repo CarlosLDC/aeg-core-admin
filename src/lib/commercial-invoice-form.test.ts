@@ -3,6 +3,8 @@ import {
   commercialInvoiceToFormValues,
   emptyCommercialInvoiceForm,
   formatCommercialInvoiceTitle,
+  getCommercialInvoiceMissingFields,
+  isCommercialInvoiceCompleted,
   toCommercialInvoiceRequest,
 } from "./commercial-invoice-form";
 
@@ -121,6 +123,45 @@ describe("commercial-invoice-form", () => {
       modalidad: "PRESTAMO",
       estadoCobro: "PENDIENTE_PAGO",
       montoTotal: "1200",
+    });
+  });
+
+  it("derives completion status and identifies missing fields", () => {
+    expect(
+      isCommercialInvoiceCompleted({
+        completada: false,
+        numeroFactura: "FAC-001",
+        montoTotal: 100,
+        empresaId: 1,
+      }),
+    ).toBe(false);
+
+    expect(
+      isCommercialInvoiceCompleted({
+        numeroFactura: "FAC-001",
+        montoTotal: 0,
+        empresaId: 1,
+      }),
+    ).toBe(true);
+
+    expect(
+      isCommercialInvoiceCompleted({
+        numeroFactura: null,
+        montoTotal: 500,
+        empresaId: 1,
+      }),
+    ).toBe(false);
+
+    expect(
+      getCommercialInvoiceMissingFields({
+        numeroFactura: " ",
+        montoTotal: null,
+        empresaId: 5,
+      }),
+    ).toEqual({
+      missingNumeroFactura: true,
+      missingMontoTotal: true,
+      missingEmpresa: false,
     });
   });
 });

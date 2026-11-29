@@ -65,6 +65,7 @@ export type FinancePendingInvoiceRow = {
 
 export type FinanceDebtorSummary = {
   key: string;
+  primaryInvoiceId: number;
   companyId: number | null;
   branchId: number | null;
   companyName: string;
@@ -354,43 +355,6 @@ export function buildFinanceDashboardMetrics(input: {
       missingNumber,
       missingAmount,
     });
-
-    const debtorKey =
-      companyId != null
-        ? `company:${companyId}`
-        : `legacy:${invoice.clienteComercialNombre?.trim() || invoice.id}`;
-    const existing = debtorMap.get(debtorKey);
-    if (!existing) {
-      debtorMap.set(debtorKey, {
-        key: debtorKey,
-        companyId,
-        branchId: contact.branchId,
-        companyName,
-        companyRif,
-        contactPersonName: contact.contactPersonName,
-        contactPhone: contact.contactPhone,
-        contactEmail: contact.contactEmail,
-        pendingOrdersCount: 1,
-        unpricedOrdersCount: missingAmount ? 1 : 0,
-        printersCount: invoice.printerCount ?? 0,
-        totalPendingBalance: remaining ?? 0,
-        totalPaid: invoice.paidAmountTotal ?? 0,
-        oldestAgeDays: ageDays,
-        statuses: [invoice.estadoCobro],
-      });
-    } else {
-      existing.pendingOrdersCount += 1;
-      if (missingAmount) existing.unpricedOrdersCount += 1;
-      existing.printersCount += invoice.printerCount ?? 0;
-      existing.totalPendingBalance += remaining ?? 0;
-      existing.totalPaid += invoice.paidAmountTotal ?? 0;
-      if (ageDays > existing.oldestAgeDays) {
-        existing.oldestAgeDays = ageDays;
-      }
-      if (!existing.statuses.includes(invoice.estadoCobro)) {
-        existing.statuses.push(invoice.estadoCobro);
-      }
-    }
   }
 
   pendingInvoices.sort((a, b) => {
@@ -400,6 +364,49 @@ export function buildFinanceDashboardMetrics(input: {
     if (b.ageDays !== a.ageDays) return b.ageDays - a.ageDays;
     return (b.remainingAmount ?? 0) - (a.remainingAmount ?? 0);
   });
+
+  // Iteramos sobre pendingInvoices ya ordenado para que primaryInvoiceId
+  // apunte a la orden más urgente o antigua de cada deudor.
+  for (const row of pendingInvoices) {
+    const debtorKey =
+      row.companyId != null
+        ? `company:${row.companyId}`
+        : `legacy:${row.invoice.clienteComercialNombre?.trim() || row.invoice.id}`;
+    const existing = debtorMap.get(debtorKey);
+    if (!existing) {
+      const contact = resolveCompanyContact(row.companyId, branchesByCompanyId);
+      debtorMap.set(debtorKey, {
+        key: debtorKey,
+        primaryInvoiceId: row.invoice.id,
+        companyId: row.companyId,
+        branchId: row.branchId,
+        companyName: row.companyName,
+        companyRif: row.companyRif,
+        contactPersonName: contact.contactPersonName,
+        contactPhone: contact.contactPhone,
+        contactEmail: contact.contactEmail,
+        pendingOrdersCount: 1,
+        unpricedOrdersCount: row.missingAmount ? 1 : 0,
+        printersCount: row.invoice.printerCount ?? 0,
+        totalPendingBalance: row.remainingAmount ?? 0,
+        totalPaid: row.invoice.paidAmountTotal ?? 0,
+        oldestAgeDays: row.ageDays,
+        statuses: [row.status],
+      });
+    } else {
+      existing.pendingOrdersCount += 1;
+      if (row.missingAmount) existing.unpricedOrdersCount += 1;
+      existing.printersCount += row.invoice.printerCount ?? 0;
+      existing.totalPendingBalance += row.remainingAmount ?? 0;
+      existing.totalPaid += row.invoice.paidAmountTotal ?? 0;
+      if (row.ageDays > existing.oldestAgeDays) {
+        existing.oldestAgeDays = row.ageDays;
+      }
+      if (!existing.statuses.includes(row.status)) {
+        existing.statuses.push(row.status);
+      }
+    }
+  }
 
   const debtors = Array.from(debtorMap.values()).sort((a, b) => {
     if (b.totalPendingBalance !== a.totalPendingBalance) {
