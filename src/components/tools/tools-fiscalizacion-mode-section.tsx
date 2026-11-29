@@ -10,11 +10,12 @@ import {
   ToolsSectionHeading,
   toolsSubsectionClass,
 } from "@/components/tools/tools-ui";
+import { useAuth } from "@/context/auth-provider";
 import { useToast } from "@/context/toast-provider";
 import { getToolsMqttErrorMessage } from "@/lib/tools-mqtt-api";
 import { TOOLS_SECTIONS, type ToolsSectionTone } from "@/lib/tools-sections";
 import { useToolsPrinterConnection } from "@/modules/tools/mqtt/use-tools-mqtt";
-import { isToolsPrinter277 } from "@/modules/tools/shared/formatters";
+import { canAccessToolsPrinter277FiscalizacionMode } from "@/modules/tools/shared/formatters";
 import type { ToolsPrinter } from "@/modules/tools/shared/types";
 import { useToolsTransport } from "@/modules/tools/transport/tools-transport-provider";
 
@@ -70,6 +71,7 @@ export function ToolsFiscalizacionModeSection({
   printer,
   remoteActionsDisabled: remoteActionsDisabledProp,
 }: ToolsFiscalizacionModeSectionProps) {
+  const { user } = useAuth();
   const toast = useToast();
   const transport = useToolsTransport();
   const section = TOOLS_SECTIONS.fiscalizacionMode;
@@ -83,7 +85,7 @@ export function ToolsFiscalizacionModeSection({
     useState<FiscalizacionActionConfig | null>(null);
   const [loading, setLoading] = useState<FiscalizacionAction | null>(null);
 
-  if (!isToolsPrinter277(printer.serial)) {
+  if (!canAccessToolsPrinter277FiscalizacionMode(user, printer)) {
     return null;
   }
 

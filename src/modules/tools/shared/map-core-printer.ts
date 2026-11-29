@@ -133,6 +133,7 @@ export function mapCorePrinterToTools(options: {
     ciudad,
     rifCliente: client?.companyRif?.trim() || "",
     rifName: client?.companyBusinessName?.trim() || "",
+    distributorId: printer.distributorId ?? null,
     distributorName: distributor?.name ?? "",
     distributorRif: distributor?.rif ?? "",
     distributorSummary: distributor,

@@ -22,7 +22,7 @@ import { ToolsRebootPrinterButton } from "@/components/tools/tools-reboot-printe
 import { ToolsReporteZSection } from "@/components/tools/tools-reporte-z-section";
 import { ToolsReprintSection } from "@/components/tools/tools-reprint-section";
 import { ToolsTestDocumentsSection } from "@/components/tools/tools-test-documents-section";
-import { isToolsPrinter277 } from "@/modules/tools/shared/formatters";
+import { canAccessToolsPrinter277FiscalizacionMode } from "@/modules/tools/shared/formatters";
 import { useToolsPrinters } from "@/modules/tools/printers/use-tools-printers";
 import { useToolsPrinterConnection } from "@/modules/tools/mqtt/use-tools-mqtt";
 import { useToolsTransportContext } from "@/modules/tools/transport/tools-transport-provider";
@@ -98,7 +98,7 @@ function ToolsPrinterDetailContent({ serial }: ToolsPrinterDetailViewProps) {
         logsHref={isAdmin ? toolsPrinterLogsPath(printer.serial) : undefined}
       />
 
-      {isToolsPrinter277(printer.serial) ? (
+      {canAccessToolsPrinter277FiscalizacionMode(user, printer) ? (
         <ToolsFiscalizacionModeSection
           printer={printer}
           remoteActionsDisabled={remoteActionsDisabled}

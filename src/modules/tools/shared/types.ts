@@ -23,6 +23,7 @@ export type ToolsPrinter = {
   ciudad: string;
   rifCliente: string;
   rifName: string;
+  distributorId: number | null;
   distributorName: string;
   distributorRif: string;
   distributorSummary: ToolsPrinterPartySummary | null;

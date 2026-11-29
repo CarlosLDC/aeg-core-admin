@@ -261,3 +261,31 @@ export function isToolsPrinter277(serial: string | null | undefined): boolean {
   }
   return SPECIAL_PRINTER_277_PATTERN.test(serial.trim());
 }
+
+/**
+ * Solo el administrador o el distribuidor propietario de la impresora 277
+ * pueden ver y ejecutar los comandos especiales de fiscalización.
+ */
+export function canAccessToolsPrinter277FiscalizacionMode(
+  user:
+    | {
+        role?: Role | null;
+        distributorId?: number | null;
+      }
+    | null
+    | undefined,
+  printer: Pick<ToolsPrinter, "serial" | "distributorId"> | null | undefined,
+): boolean {
+  if (!user || !printer || !isToolsPrinter277(printer.serial)) {
+    return false;
+  }
+  if (user.role === "ADMIN") {
+    return true;
+  }
+  return (
+    isDistributorPanelRole(user.role) &&
+    user.distributorId != null &&
+    printer.distributorId != null &&
+    user.distributorId === printer.distributorId
+  );
+}

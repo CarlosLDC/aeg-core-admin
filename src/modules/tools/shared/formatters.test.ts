@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   adaptStatusTerminology,
+  canAccessToolsPrinter277FiscalizacionMode,
   countPrintersByStatus,
   filterPrinters,
   filterToolsPrintersByStatus,
@@ -22,6 +23,7 @@ const samplePrinter = (overrides: Partial<ToolsPrinter> = {}): ToolsPrinter => (
   ciudad: "Caracas",
   rifCliente: "J-123",
   rifName: "Empresa Demo",
+  distributorId: null,
   distributorName: "",
   distributorRif: "",
   distributorSummary: null,
@@ -90,5 +92,54 @@ describe("tools formatters", () => {
     expect(isToolsPrinter277("GRA0002770")).toBe(false);
     expect(isToolsPrinter277("")).toBe(false);
     expect(isToolsPrinter277(null)).toBe(false);
+  });
+
+  it("allows only admin or the owning distributor to access printer 277 fiscalizacion commands", () => {
+    const printer277 = samplePrinter({ serial: "GRA0000277", distributorId: 42 });
+    const otherPrinter = samplePrinter({ serial: "GRA0000017", distributorId: 42 });
+
+    expect(
+      canAccessToolsPrinter277FiscalizacionMode(
+        { role: "ADMIN", distributorId: null },
+        printer277,
+      ),
+    ).toBe(true);
+    expect(
+      canAccessToolsPrinter277FiscalizacionMode(
+        { role: "DISTRIBUTOR", distributorId: 42 },
+        printer277,
+      ),
+    ).toBe(true);
+    expect(
+      canAccessToolsPrinter277FiscalizacionMode(
+        { role: "DISTRIBUTOR", distributorId: 99 },
+        printer277,
+      ),
+    ).toBe(false);
+    expect(
+      canAccessToolsPrinter277FiscalizacionMode(
+        { role: "DISTRIBUTOR", distributorId: null },
+        printer277,
+      ),
+    ).toBe(false);
+    expect(
+      canAccessToolsPrinter277FiscalizacionMode(
+        { role: "TECHNICIAN", distributorId: null },
+        printer277,
+      ),
+    ).toBe(false);
+    expect(
+      canAccessToolsPrinter277FiscalizacionMode(
+        { role: "SERVICE_CENTER", distributorId: null },
+        printer277,
+      ),
+    ).toBe(false);
+    expect(
+      canAccessToolsPrinter277FiscalizacionMode(
+        { role: "ADMIN", distributorId: null },
+        otherPrinter,
+      ),
+    ).toBe(false);
+    expect(canAccessToolsPrinter277FiscalizacionMode(null, printer277)).toBe(false);
   });
 });
