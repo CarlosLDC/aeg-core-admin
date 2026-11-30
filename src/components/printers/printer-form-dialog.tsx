@@ -16,6 +16,7 @@ import {
   type SearchableSelectOption,
 } from "@/components/ui/searchable-select";
 import {
+  defaultPrinterModelId,
   derivePrinterPaidFromStatus,
   emptyPrinterForm,
   PRINTER_STATUS_LABELS,
@@ -185,12 +186,22 @@ export function PrinterFormDialog({
     } else {
       setForm(
         emptyPrinterForm({
+          modelId: defaultPrinterModelId(modelOptions),
           distributorId: lockDistributor ? distributorDefault : "",
         }),
       );
     }
     setFieldErrors({});
-  }, [open, mode, printer, lockDistributor, defaultDistributorId]);
+  }, [open, mode, printer, lockDistributor, defaultDistributorId, modelOptions]);
+
+  useEffect(() => {
+    if (!open || mode !== "create" || modelOptions.length === 0) return;
+    const defaultId = defaultPrinterModelId(modelOptions);
+    if (!defaultId) return;
+    setForm((current) =>
+      current.modelId ? current : { ...current, modelId: defaultId },
+    );
+  }, [open, mode, modelOptions]);
 
   const distributorSearchOptions = useMemo(
     () => toSearchableOptions(distributorOptions),

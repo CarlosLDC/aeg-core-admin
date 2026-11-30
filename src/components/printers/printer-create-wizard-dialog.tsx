@@ -27,6 +27,7 @@ import {
 import type { CompanyResponse } from "@/types/company";
 import type { SoftwareModificationRequestDetailResponse } from "@/types/software-modification-request";
 import {
+  defaultPrinterModelId,
   emptyPrinterForm,
   type PrinterFormValues,
 } from "@/lib/printer-form";
@@ -223,12 +224,24 @@ export function PrinterCreateWizardDialog({
     setFieldErrors({});
     setForm({
       ...emptyPrinterForm(parsed ?? undefined),
+      modelId:
+        parsed?.modelId ||
+        (mode === "create" ? defaultPrinterModelId(modelOptions) : ""),
       distributorId:
         lockDistributor && defaultDistributorId != null
           ? String(defaultDistributorId)
           : (parsed?.distributorId ?? ""),
     });
-  }, [open, initialFormSnapshot, lockDistributor, defaultDistributorId]);
+  }, [open, mode, initialFormSnapshot, lockDistributor, defaultDistributorId, modelOptions]);
+
+  useEffect(() => {
+    if (!open || mode !== "create" || modelOptions.length === 0) return;
+    const defaultId = defaultPrinterModelId(modelOptions);
+    if (!defaultId) return;
+    setForm((current) =>
+      current.modelId ? current : { ...current, modelId: defaultId },
+    );
+  }, [open, mode, modelOptions]);
 
   if (!open) return null;
 

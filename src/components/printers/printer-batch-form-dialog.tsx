@@ -1,11 +1,12 @@
 "use client";
 
-import { FormEvent, useId, useMemo, useState } from "react";
+import { FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { FiscalSerialInput } from "@/components/printers/fiscal-serial-input";
 import type { SelectOption } from "@/components/printers/printer-form-dialog";
 import { BatchFormDialog } from "@/components/ui/batch-form-dialog";
 import { FieldLabel } from "@/components/ui/field-label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { defaultPrinterModelId } from "@/lib/printer-form";
 import {
   applyModelPrefixToFiscalSerial,
   buildSerialRange,
@@ -65,10 +66,18 @@ function PrinterBatchFormDialogContent({
   const startSerialInputId = useId();
   const endSerialLabelId = useId();
 
-  const [modelId, setModelId] = useState("");
+  const [modelId, setModelId] = useState(() =>
+    defaultPrinterModelId(modelOptions),
+  );
   const [boxNumber, setBoxNumber] = useState(() => String(suggestedBoxNumber));
   const [startSerial, setStartSerial] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const defaultId = defaultPrinterModelId(modelOptions);
+    if (!defaultId) return;
+    setModelId((current) => current || defaultId);
+  }, [modelOptions]);
 
   const disabled = saving || modelsLoading;
   const modelSelectDisabled = disabled || modelOptions.length === 0;

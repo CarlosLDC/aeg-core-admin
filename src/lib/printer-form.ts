@@ -88,6 +88,21 @@ export const PRINTER_STATUS_LABELS: Record<PrinterStatus, string> = {
   laboratorio: "Laboratorio",
 };
 
+export const DEFAULT_PRINTER_MODEL_CODE = "AEG-R1";
+
+export function defaultPrinterModelId(
+  modelOptions: readonly { id: number; label: string }[],
+): string {
+  const exact = modelOptions.find(
+    (opt) => opt.label.trim().toUpperCase() === DEFAULT_PRINTER_MODEL_CODE,
+  );
+  if (exact) return String(exact.id);
+  const partial = modelOptions.find((opt) =>
+    opt.label.trim().toUpperCase().includes(DEFAULT_PRINTER_MODEL_CODE),
+  );
+  return partial ? String(partial.id) : "";
+}
+
 export function printerModelLabel(model: PrinterModelResponse): string {
   return model.modelCode.trim();
 }

@@ -247,4 +247,21 @@ describe("toPrinterEditRequest", () => {
     if (typeof clearedBody === "string") return;
     expect(clearedBody.boxId).toBeNull();
   });
+
+  it("picks AEG-R1 as default printer model id when present", async () => {
+    const { defaultPrinterModelId } = await import("@/lib/printer-form");
+    expect(
+      defaultPrinterModelId([
+        { id: 1, label: "OTHER-1" },
+        { id: 7, label: "AEG-R1" },
+      ]),
+    ).toBe("7");
+    expect(
+      defaultPrinterModelId([
+        { id: 1, label: "OTHER-1" },
+        { id: 9, label: "aeg-r1 (fiscal)" },
+      ]),
+    ).toBe("9");
+    expect(defaultPrinterModelId([{ id: 1, label: "OTHER-1" }])).toBe("");
+  });
 });
