@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useState } from "react";
+import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
 import { CalendarClock, Loader2, Stamp, X } from "lucide-react";
 import { FieldLabel } from "@/components/ui/field-label";
 import { FormDialogFooterBar } from "@/components/ui/form-dialog-footer";
@@ -199,6 +200,7 @@ export function SealFormDialog({
           <form
             id={formId}
             noValidate
+            onKeyDown={handleWizardFormKeyDown}
             onSubmit={handleFormSubmit}
             className="flex h-full flex-col"
           >

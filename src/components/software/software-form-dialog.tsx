@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useState } from "react";
+import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
 import {
   AppWindow,
   Building2,
@@ -376,7 +377,7 @@ export function SoftwareFormDialog({
             </p>
           )}
 
-          <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-4">
+          <form id={formId} noValidate onKeyDown={handleWizardFormKeyDown} onSubmit={handleSubmit} className="space-y-4">
             {currentSection === "general" && (
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">

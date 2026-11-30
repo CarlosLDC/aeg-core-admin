@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useId, useMemo, useState } from "react";
+import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
 import { Banknote, Loader2, ReceiptText, X } from "lucide-react";
 import { CommercialInvoiceCollectionStatusBadge } from "@/components/commercial-invoices/commercial-invoice-badges";
 import { FieldLabel } from "@/components/ui/field-label";
@@ -227,6 +228,7 @@ function CommercialPaymentFormDialogContent({
           <form
             id={formId}
             noValidate
+            onKeyDown={handleWizardFormKeyDown}
             onSubmit={handleFormSubmit}
             className="flex h-full flex-col"
           >

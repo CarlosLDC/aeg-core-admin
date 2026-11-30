@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
 import { Cpu, Link2, Loader2, Printer, X } from "lucide-react";
 import {
   PrinterWizardFields,
@@ -396,6 +397,7 @@ export function PrinterCreateWizardDialog({
           <form
             id={formId}
             noValidate
+            onKeyDown={handleWizardFormKeyDown}
             onSubmit={handleFormSubmit}
             className="flex h-full flex-col"
           >

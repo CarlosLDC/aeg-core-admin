@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, type ReactNode } from "react";
+import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
 import type { LucideIcon } from "lucide-react";
 import { Loader2, X } from "lucide-react";
 import { FormDialogFooterBar } from "@/components/ui/form-dialog-footer";
@@ -170,6 +171,7 @@ export function BatchFormDialog({
           <form
             id={formId}
             noValidate
+            onKeyDown={isWizard ? handleWizardFormKeyDown : undefined}
             onSubmit={onSubmit}
             className={cn(isWizard && "flex h-full flex-col")}
           >

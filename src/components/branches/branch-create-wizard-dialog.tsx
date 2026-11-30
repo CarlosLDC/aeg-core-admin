@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
 import {
   Building2,
   FileText,
@@ -435,6 +436,7 @@ export function BranchCreateWizardDialog({
             <form
               id={formId}
               noValidate
+              onKeyDown={handleWizardFormKeyDown}
               onSubmit={handleFormSubmit}
               className={cn(
                 "flex flex-col",

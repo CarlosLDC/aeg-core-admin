@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useState } from "react";
+import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
 import { FileCheck2, Loader2, Printer, X } from "lucide-react";
 import { FieldLabel } from "@/components/ui/field-label";
 import { FormDialogFooterBar } from "@/components/ui/form-dialog-footer";
@@ -203,6 +204,7 @@ export function PrinterModelFormDialog({
           <form
             id={formId}
             noValidate
+            onKeyDown={handleWizardFormKeyDown}
             onSubmit={handleFormSubmit}
             className="flex h-full flex-col"
           >

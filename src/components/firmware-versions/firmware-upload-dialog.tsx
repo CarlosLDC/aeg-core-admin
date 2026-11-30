@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
+import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
 import {
   Cpu,
   FileCode2,
@@ -322,7 +323,7 @@ export function FirmwareUploadDialog({
             </p>
           ) : null}
 
-          <form id={formId} noValidate onSubmit={handleFormSubmit} className="space-y-4">
+          <form id={formId} noValidate onKeyDown={handleWizardFormKeyDown} onSubmit={handleFormSubmit} className="space-y-4">
             {mode === "edit" && firmware ? (
               <div className="flex items-center gap-2.5 rounded-lg border border-border bg-foreground/[0.02] p-2.5">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-foreground/5">
