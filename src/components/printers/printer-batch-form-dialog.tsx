@@ -341,6 +341,7 @@ function PrinterBatchFormDialogContent({
             <FiscalSerialInput
               id={startSerialInputId}
               required
+              autoFocus
               value={startSerial}
               deducedPrefix={selectedModelPrefix}
               hasSelectedModel={Boolean(modelId.trim())}

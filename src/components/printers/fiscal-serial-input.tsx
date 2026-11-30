@@ -1,6 +1,6 @@
 "use client";
 
-import type { ClipboardEvent } from "react";
+import { useEffect, useRef, type ClipboardEvent } from "react";
 import {
   extractFiscalSerialParts,
   FISCAL_SERIAL_LETTER_COUNT,
@@ -15,6 +15,7 @@ type FiscalSerialInputProps = {
   onChange: (nextSerial: string) => void;
   disabled?: boolean;
   required?: boolean;
+  autoFocus?: boolean;
   id?: string;
   className?: string;
 };
@@ -26,15 +27,30 @@ export function FiscalSerialInput({
   onChange,
   disabled = false,
   required = false,
+  autoFocus = false,
   id,
   className,
 }: FiscalSerialInputProps) {
+  const prefixInputRef = useRef<HTMLInputElement>(null);
+  const digitsInputRef = useRef<HTMLInputElement>(null);
   const normalizedDeduced = (deducedPrefix ?? "")
     .replace(/[^a-zA-Z]/g, "")
     .toUpperCase()
     .slice(0, FISCAL_SERIAL_LETTER_COUNT);
   const hasDeducedPrefix = normalizedDeduced.length === FISCAL_SERIAL_LETTER_COUNT;
   const { prefix, digits } = extractFiscalSerialParts(value, normalizedDeduced);
+
+  useEffect(() => {
+    if (!autoFocus || disabled) return;
+    const target = hasDeducedPrefix
+      ? digitsInputRef.current
+      : prefixInputRef.current;
+    if (!target) return;
+    const frame = requestAnimationFrame(() => {
+      target.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [autoFocus, disabled, hasDeducedPrefix]);
 
   function emit(nextPrefix: string, nextDigits: string) {
     onChange(`${nextPrefix}${nextDigits}`);
@@ -72,6 +88,7 @@ export function FiscalSerialInput({
         </span>
       ) : (
         <input
+          ref={prefixInputRef}
           type="text"
           aria-label="Prefijo del serial"
           maxLength={FISCAL_SERIAL_LETTER_COUNT}
@@ -91,6 +108,7 @@ export function FiscalSerialInput({
       )}
 
       <input
+        ref={digitsInputRef}
         id={id}
         type="text"
         inputMode="numeric"

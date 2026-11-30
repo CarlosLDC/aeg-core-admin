@@ -421,6 +421,7 @@ export function PrinterCreateWizardDialog({
               canPickSoftware={canPickSoftware}
               lockDistributor={lockDistributor}
               fieldErrors={fieldErrors}
+              autoFocusSerial={mode === "create"}
               printerId={printerId}
               initialBoxId={initialValues?.boxId}
               pendingSoftwareRequest={pendingSoftware}

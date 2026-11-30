@@ -405,6 +405,7 @@ export function PrinterFormDialog({
                   <FiscalSerialInput
                     id={fiscalSerialInputId}
                     required
+                    autoFocus={mode === "create"}
                     value={form.fiscalSerial}
                     deducedPrefix={selectedModelPrefix}
                     hasSelectedModel={Boolean(form.modelId)}

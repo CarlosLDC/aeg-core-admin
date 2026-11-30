@@ -51,6 +51,7 @@ type WizardFieldsProps = {
   lockDistributor: boolean;
   fieldErrors: Partial<Record<keyof PrinterFormValues, string>>;
   omitFiscalSerial?: boolean;
+  autoFocusSerial?: boolean;
   printerId?: number;
   initialBoxId?: string | null;
   pendingSoftwareRequest?: SoftwareModificationRequestDetailResponse | null;
@@ -84,6 +85,7 @@ export function PrinterWizardFields({
   lockDistributor,
   fieldErrors,
   omitFiscalSerial = false,
+  autoFocusSerial = false,
   printerId,
   initialBoxId,
   pendingSoftwareRequest,
@@ -311,6 +313,7 @@ export function PrinterWizardFields({
               <FiscalSerialInput
                 id={fiscalSerialInputId}
                 required
+                autoFocus={autoFocusSerial}
                 value={form.fiscalSerial}
                 deducedPrefix={selectedModelPrefix}
                 hasSelectedModel={Boolean(form.modelId)}
