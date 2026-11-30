@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ExternalLink, Loader2, Plus } from "lucide-react";
 import { ContractFormDialog } from "@/components/contracts/contract-form-dialog";
 import { ContractStatusBadge } from "@/components/contracts/contract-status-badge";
@@ -118,6 +119,7 @@ export function ContractsListPanel({
   catalogLoading,
   getPartyLabel,
 }: ContractsListPanelProps) {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -271,6 +273,9 @@ export function ContractsListPanel({
           toast.success("Contrato creado correctamente.", {
             href: distributorContractPath(created.id),
           });
+          closeDialog();
+          router.push(distributorContractPath(created.id));
+          return;
         } else if (selected) {
           await updateDistributorContract(selected.id, body);
           toast.success("Contrato actualizado.", {
@@ -288,6 +293,9 @@ export function ContractsListPanel({
           toast.success("Contrato creado correctamente.", {
             href: serviceCenterContractPath(created.id),
           });
+          closeDialog();
+          router.push(serviceCenterContractPath(created.id));
+          return;
         } else if (selected) {
           await updateServiceCenterContract(selected.id, body);
           toast.success("Contrato actualizado.", {

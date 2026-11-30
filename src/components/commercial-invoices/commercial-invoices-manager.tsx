@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 import {
   CommercialInvoiceCollectionStatusBadge,
@@ -96,6 +97,7 @@ type InvoiceSortKey =
   | "printerCount";
 
 export function CommercialInvoicesManager() {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -340,6 +342,9 @@ export function CommercialInvoicesManager() {
           `Orden ${formatCommercialInvoiceTitle(created)} creada.`,
           { href: commercialInvoicePath(created.id) },
         );
+        closeDialog();
+        router.push(commercialInvoicePath(created.id));
+        return;
       } else if (selected) {
         const updated = await updateCommercialInvoice(selected.id, bodyOrError);
         toast.success(

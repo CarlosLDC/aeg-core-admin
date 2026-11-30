@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 import { SoftwareFormDialog } from "@/components/software/software-form-dialog";
 import { ClickableTableRow } from "@/components/ui/clickable-table-row";
@@ -69,6 +70,7 @@ function softwareLabel(sw: SoftwareResponse) {
 }
 
 export function SoftwareManager() {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -210,6 +212,9 @@ export function SoftwareManager() {
         toast.success(`Software "${label}" creado.`, {
           href: softwarePath(created.id),
         });
+        closeDialog();
+        router.push(softwarePath(created.id));
+        return;
       } else if (dialog === "edit" && selected) {
         const updated = await updateSoftware(selected.id, bodyOrError);
         toast.success(`Software "${label}" actualizado.`, {

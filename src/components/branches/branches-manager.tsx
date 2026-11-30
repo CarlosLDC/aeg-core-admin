@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 import { ClientCreateDialog } from "@/components/clients/client-create-dialog";
 import {
@@ -155,6 +156,7 @@ function branchSummary(branch: BranchWithRoles, companies: CompanyResponse[]) {
 }
 
 export function BranchesManager() {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -505,8 +507,9 @@ export function BranchesManager() {
       setResumeBranchId(null);
       setClientCreateOpen(false);
       invalidateCatalogRoles();
-      await refreshScope();
-      await loadBranches({ silent: true });
+      void refreshScope();
+      router.push(branchPath(result.branch.id));
+      return;
     } catch (err) {
       if (isClientReassignmentRequiredError(err)) {
         await showClientReassignmentModal(confirm);
@@ -714,7 +717,8 @@ export function BranchesManager() {
             );
             closeWizard();
             invalidateCatalogRoles();
-            await refreshScope();
+            void refreshScope();
+            router.push(branchPath(result.branch.id));
             return;
           }
         }
@@ -727,6 +731,10 @@ export function BranchesManager() {
           href: branchPath(result.branch.id),
         });
         closeWizard();
+        invalidateCatalogRoles();
+        void refreshScope();
+        router.push(branchPath(result.branch.id));
+        return;
       } else {
         if (!selected || !canModify) {
           setFormError(CATALOG_MODIFY_FORBIDDEN_MESSAGE);

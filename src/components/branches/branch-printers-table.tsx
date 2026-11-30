@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Cpu, Loader2, Plus } from "lucide-react";
 import {
   filterPrintersByQuickFilter,
@@ -140,6 +141,7 @@ export function BranchPrintersTable({
   branch,
   client,
 }: BranchPrintersTableProps) {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -686,6 +688,9 @@ export function BranchPrintersTable({
         toast.success(`Impresora ${bodyOrError.fiscalSerial} creada.`, {
           href: printerPath(created.id),
         });
+        closeDialog();
+        router.push(printerPath(created.id));
+        return;
       } else if (selected) {
         await updatePrinter(selected.id, bodyOrError);
         toast.success("Impresora actualizada.", {

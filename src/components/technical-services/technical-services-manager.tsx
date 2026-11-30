@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 import { TechnicalServiceFormDialog } from "@/components/technical-services/technical-service-form-dialog";
 import { DataTableToolbar } from "@/components/ui/data-table-toolbar";
@@ -63,6 +64,7 @@ import { SortableTableHeader } from "@/components/ui/sortable-table-header";
 type TechnicalServiceSortKey = "startAt" | "endAt" | "cost" | "id" | "createdAt";
 
 export function TechnicalServicesManager() {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -250,6 +252,9 @@ export function TechnicalServicesManager() {
         toast.success("Servicio técnico registrado.", {
           href: technicalServicePath(created.id),
         });
+        closeDialog();
+        router.push(technicalServicePath(created.id));
+        return;
       } else if (selected) {
         await updateTechnicalService(selected.id, bodyOrError);
         toast.success("Servicio técnico actualizado.", {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Layers, Loader2, Plus } from "lucide-react";
 import {
   SealBatchFormDialog,
@@ -82,6 +83,7 @@ import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
 type SealSortKey = "id" | "createdAt" | "installationDate" | "removalDate";
 
 export function SealsManager() {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -470,6 +472,9 @@ export function SealsManager() {
         toast.success(`Precinto ${bodyOrError.serial} creado.`, {
           href: sealPath(created.id),
         });
+        closeDialog();
+        router.push(sealPath(created.id));
+        return;
       } else if (selected) {
         await updateSeal(selected.id, bodyOrError);
         toast.success("Precinto actualizado.", {

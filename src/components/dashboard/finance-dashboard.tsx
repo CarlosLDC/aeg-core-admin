@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -103,6 +104,7 @@ function alertChipClass(tone: "rose" | "amber" | "sky"): string {
  * métricas inmediatas y registro rápido de pagos.
  */
 export function FinanceDashboard() {
+  const router = useRouter();
   const { user } = useAuth();
   const { scope, loading: scopeLoading } = useCompanyScope();
   const toast = useToast();
@@ -247,7 +249,8 @@ export function FinanceDashboard() {
         href: commercialPaymentPath(created.id),
       });
       setPaymentDialogOpen(false);
-      await load();
+      router.push(commercialPaymentPath(created.id));
+      return;
     } catch (err) {
       const message = getCommercialPaymentsErrorMessage(err);
       setPaymentFormError(message);
@@ -273,7 +276,8 @@ export function FinanceDashboard() {
         { href: commercialInvoicePath(created.id) },
       );
       setInvoiceDialogOpen(false);
-      await load();
+      router.push(commercialInvoicePath(created.id));
+      return;
     } catch (err) {
       const message = getCommercialInvoicesErrorMessage(err);
       setInvoiceFormError(message);

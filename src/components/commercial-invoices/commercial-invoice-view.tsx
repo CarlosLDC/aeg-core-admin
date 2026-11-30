@@ -302,6 +302,10 @@ export function CommercialInvoiceView() {
         toast.success("Pago comercial registrado.", {
           href: commercialPaymentPath(created.id),
         });
+        setPaymentDialog(null);
+        setSelectedPayment(null);
+        router.push(commercialPaymentPath(created.id));
+        return;
       } else if (selectedPayment) {
         await updateCommercialPayment(selectedPayment.id, bodyOrError);
         toast.success("Pago comercial actualizado.", {

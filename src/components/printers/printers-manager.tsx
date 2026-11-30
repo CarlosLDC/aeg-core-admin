@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Cpu, Layers, Loader2, Plus } from "lucide-react";
 import { CommercialInvoiceCollectionStatusBadge } from "@/components/commercial-invoices/commercial-invoice-badges";
 import { PrinterBatchFormDialog, type PrinterBatchSubmitPayload } from "@/components/printers/printer-batch-form-dialog";
@@ -184,6 +185,7 @@ function companyRifForBranch(
 }
 
 export function PrintersManager() {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -998,6 +1000,9 @@ export function PrintersManager() {
         toast.success(`Impresora ${bodyOrError.fiscalSerial} creada.`, {
           href: printerPath(created.id),
         });
+        closeDialog();
+        router.push(printerPath(created.id));
+        return;
       } else if (selected) {
         await updatePrinter(selected.id, bodyOrError);
         toast.success("Impresora actualizada.", {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 import { AnnualInspectionFormDialog } from "@/components/annual-inspections/annual-inspection-form-dialog";
 import { DataTableToolbar } from "@/components/ui/data-table-toolbar";
@@ -68,6 +69,7 @@ type AnnualInspectionSortKey =
   | "createdAt";
 
 export function AnnualInspectionsManager() {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -261,6 +263,9 @@ export function AnnualInspectionsManager() {
         toast.success("Inspección anual registrada.", {
           href: annualInspectionPath(created.id),
         });
+        closeDialog();
+        router.push(annualInspectionPath(created.id));
+        return;
       } else if (selected) {
         await updateAnnualInspection(selected.id, bodyOrError);
         toast.success("Inspección actualizada.", {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 import { CommercialPaymentFormDialog } from "@/components/commercial-payments/commercial-payment-form-dialog";
 import { CommercialPaymentMethodBadge } from "@/components/commercial-payments/commercial-payment-method-badge";
@@ -76,6 +77,7 @@ import {
 type PaymentSortKey = "id" | "createdAt" | "fechaPago" | "monto";
 
 export function CommercialPaymentsManager() {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -290,6 +292,9 @@ export function CommercialPaymentsManager() {
         toast.success("Pago comercial registrado.", {
           href: commercialPaymentPath(created.id),
         });
+        closeDialog();
+        router.push(commercialPaymentPath(created.id));
+        return;
       } else if (selected) {
         await updateCommercialPayment(selected.id, bodyOrError);
         toast.success("Pago comercial actualizado.", {

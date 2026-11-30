@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 import { ClientCreateDialog } from "@/components/clients/client-create-dialog";
 import {
@@ -187,6 +188,7 @@ function buildClientListRows(
 }
 
 export function ClientsManager() {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -443,20 +445,22 @@ export function ClientsManager() {
       const linkedHint =
         linkedParts.length > 0 ? ` (${linkedParts.join(", ")})` : "";
       const createdClient = await fetchClientByBranchId(result.branch.id);
+      const createdHref = createdClient
+        ? clientPath(createdClient.id)
+        : branchPath(result.branch.id);
       toast.success(
         result.companyLinkedExisting || result.branchLinkedExisting
           ? `Cliente registrado en "${result.companyLabel}" — ${result.branchLabel}${linkedHint}.`
           : `Cliente "${result.companyLabel}" registrado en ${result.branchLabel}.`,
         {
-          href: createdClient
-            ? clientPath(createdClient.id)
-            : branchPath(result.branch.id),
+          href: createdHref,
         },
       );
       setResumeBranchId(null);
       setCreateOpen(false);
-      await refreshScope();
-      await loadClients();
+      void refreshScope();
+      router.push(createdHref);
+      return;
     } catch (err) {
       if (isClientReassignmentRequiredError(err)) {
         await showClientReassignmentModal(confirm);
@@ -496,8 +500,8 @@ export function ClientsManager() {
             );
             setResumeBranchId(null);
             setCreateOpen(false);
-            await refreshScope();
-            await loadClients();
+            void refreshScope();
+            router.push(clientPath(linked.id));
             return;
           }
         } catch {

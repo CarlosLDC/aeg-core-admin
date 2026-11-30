@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { KeyRound, Loader2, Mail, Plus } from "lucide-react";
 import { RoleBadge } from "@/components/users/role-badge";
 import { UserActionLinkDialog } from "@/components/users/user-action-link-dialog";
@@ -110,6 +111,7 @@ function distributorLabelForUser(
 }
 
 export function UsersManager() {
+  const router = useRouter();
   const { user } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
@@ -130,6 +132,7 @@ export function UsersManager() {
     description: string;
     url: string;
     emailStatus?: string | null;
+    redirectHref?: string;
   } | null>(null);
   const [search, setSearch] = useTableSearch("/users");
   const [roleFilter, setRoleFilter] = useTableFilter("/users", "role", "all");
@@ -309,10 +312,14 @@ export function UsersManager() {
               description: `Comparte este enlace con "${name}" (${email}) para que active su cuenta.`,
               url: created.inviteUrl,
               emailStatus: created.emailStatus,
+              redirectHref: userPath(created.id),
             });
             toast.success(`Invitación generada para "${email}".`, {
               href: userPath(created.id),
             });
+            closeDialog();
+            await loadUsers();
+            return;
           } else if (created.emailStatus === "FAILED") {
             toast.error(
               "Usuario creado en estado pendiente, pero falló el envío del correo. Usa 'Reenviar invitación' para reintentar.",
@@ -332,6 +339,9 @@ export function UsersManager() {
             href: userPath(created.id),
           });
         }
+        closeDialog();
+        router.push(userPath(created.id));
+        return;
       } else if (selected) {
         const body: Parameters<typeof updateUser>[1] = {
           name,
@@ -710,7 +720,13 @@ export function UsersManager() {
         description={actionLinkModal?.description ?? ""}
         url={actionLinkModal?.url ?? ""}
         emailStatus={actionLinkModal?.emailStatus}
-        onClose={() => setActionLinkModal(null)}
+        onClose={() => {
+          const redirectHref = actionLinkModal?.redirectHref;
+          setActionLinkModal(null);
+          if (redirectHref) {
+            router.push(redirectHref);
+          }
+        }}
       />
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 import { PrinterModelFormDialog } from "@/components/printer-models/printer-model-form-dialog";
 import { DataTableToolbar } from "@/components/ui/data-table-toolbar";
@@ -64,6 +65,7 @@ function modelLabel(model: PrinterModelResponse) {
 }
 
 export function PrinterModelsManager() {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -191,6 +193,9 @@ export function PrinterModelsManager() {
         toast.success(`Modelo "${label}" creado correctamente.`, {
           href: printerModelPath(created.id),
         });
+        closeDialog();
+        router.push(printerModelPath(created.id));
+        return;
       } else if (selected) {
         await updatePrinterModel(selected.id, bodyOrError);
         toast.success(`Modelo "${label}" actualizado.`, {

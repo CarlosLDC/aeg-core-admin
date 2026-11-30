@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 import { ContributorBadge } from "@/components/companies/contributor-badge";
 import {
@@ -60,6 +61,7 @@ import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
 type CompanySortKey = "id" | "createdAt";
 
 export function CompaniesManager() {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -173,6 +175,9 @@ export function CompaniesManager() {
           `Sucursal de ${values.businessName || values.rif} creada exitosamente`,
           { href: companyPath(created.id) },
         );
+        closeDialog();
+        router.push(companyPath(created.id));
+        return;
       } else if (selected) {
         await updateCompany(selected.id, values);
         toast.success(

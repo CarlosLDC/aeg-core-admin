@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 import {
   FirmwareUploadDialog,
@@ -86,6 +87,7 @@ function modelLabel(
 }
 
 export function FirmwareVersionsManager() {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -292,15 +294,18 @@ export function FirmwareVersionsManager() {
     setFormError(null);
 
     try {
-      await createFirmware({
+      const created = await createFirmware({
         file: values.file,
         version: values.version,
         printerModelId: resolvedModelId,
         notes: values.notes || null,
       });
-      toast.success(`Firmware ${values.version} subido correctamente.`);
+      toast.success(`Firmware ${values.version} subido correctamente.`, {
+        href: firmwareVersionPath(created.id),
+      });
       closeDialog();
-      await loadFirmwares();
+      router.push(firmwareVersionPath(created.id));
+      return;
     } catch (err) {
       const message = getFirmwaresErrorMessage(err);
       setFormError(message);

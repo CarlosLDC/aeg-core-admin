@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
 import { BranchTypeBadges } from "@/components/branches/branch-type-badges";
 import {
@@ -100,6 +101,7 @@ export function CompanyBranchesTable({
   companyId,
   companies,
 }: CompanyBranchesTableProps) {
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const { user } = useAuth();
@@ -325,8 +327,8 @@ export function CompanyBranchesTable({
             );
             closeDialog();
             invalidateCatalogRoles();
-            await refreshScope();
-            await loadBranches();
+            void refreshScope();
+            router.push(branchPath(created.id));
             return;
           }
         }
@@ -334,6 +336,11 @@ export function CompanyBranchesTable({
         toast.success(`Sucursal "${label}" creada.${contractNote}`, {
           href: branchPath(created.id),
         });
+        closeDialog();
+        invalidateCatalogRoles();
+        void refreshScope();
+        router.push(branchPath(created.id));
+        return;
       } else if (selected) {
         await Promise.all([
           updateCompany(companyId, {
