@@ -159,12 +159,6 @@ export function AnnualInspectionFormDialog({
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
 
-    const currentError = validateStep(step);
-    if (currentError) {
-      setStepError(currentError);
-      return;
-    }
-
     if (step < LAST_WIZARD_STEP) {
       setStepError(null);
       setStep((current) => (current + 1) as WizardStep);
@@ -410,7 +404,7 @@ export function AnnualInspectionFormDialog({
             </p>
           )}
 
-          <form id={formId} onSubmit={handleSubmit} className="space-y-5">
+          <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-5">
             {renderWizardSection()}
           </form>
         </div>

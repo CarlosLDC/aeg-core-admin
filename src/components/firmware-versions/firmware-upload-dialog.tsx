@@ -187,11 +187,6 @@ export function FirmwareUploadDialog({
   }
 
   function goNext() {
-    const err = validateStep(step);
-    if (err) {
-      setStepError(err);
-      return;
-    }
     setStepError(null);
     if (step < lastStep) {
       setStep((current) => (current + 1) as WizardStep);
@@ -327,7 +322,7 @@ export function FirmwareUploadDialog({
             </p>
           ) : null}
 
-          <form id={formId} onSubmit={handleFormSubmit} className="space-y-4">
+          <form id={formId} noValidate onSubmit={handleFormSubmit} className="space-y-4">
             {mode === "edit" && firmware ? (
               <div className="flex items-center gap-2.5 rounded-lg border border-border bg-foreground/[0.02] p-2.5">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-foreground/5">

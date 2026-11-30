@@ -318,14 +318,6 @@ export function BranchCreateWizardDialog({
   function handleFormSubmit(e: FormEvent) {
     e.preventDefault();
     if (step < lastFormStep) {
-      const section = currentFormStep?.section;
-      if (section && isClientFormSection(section)) {
-        const err = validateSection(section);
-        if (err) {
-          setStepError(err);
-          return;
-        }
-      }
       setStepError(null);
       setStep((step + 1) as WizardStep);
       return;
@@ -442,6 +434,7 @@ export function BranchCreateWizardDialog({
           ) : (
             <form
               id={formId}
+              noValidate
               onSubmit={handleFormSubmit}
               className={cn(
                 "flex flex-col",

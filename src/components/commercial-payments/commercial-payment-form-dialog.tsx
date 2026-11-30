@@ -123,15 +123,6 @@ function CommercialPaymentFormDialogContent({
   }
 
   function goNext() {
-    const parsed = commercialPaymentFormSchema.safeParse(form);
-    const errors = zodFieldErrors(parsed);
-    if (errors && (errors.facturaComercialId || errors.metodoBanco)) {
-      setFieldErrors({
-        facturaComercialId: errors.facturaComercialId,
-        metodoBanco: errors.metodoBanco,
-      });
-      return;
-    }
     setFieldErrors({});
     setStep(2);
   }
@@ -235,6 +226,7 @@ function CommercialPaymentFormDialogContent({
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
           <form
             id={formId}
+            noValidate
             onSubmit={handleFormSubmit}
             className="flex h-full flex-col"
           >

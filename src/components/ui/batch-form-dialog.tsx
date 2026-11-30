@@ -169,6 +169,7 @@ export function BatchFormDialog({
 
           <form
             id={formId}
+            noValidate
             onSubmit={onSubmit}
             className={cn(isWizard && "flex h-full flex-col")}
           >

@@ -175,12 +175,6 @@ export function SoftwareFormDialog({
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
 
-    const currentError = validateStep(step);
-    if (currentError) {
-      setStepError(currentError);
-      return;
-    }
-
     if (step < lastStep) {
       setStepError(null);
       setStep((current) => (current + 1) as WizardStep);
@@ -382,7 +376,7 @@ export function SoftwareFormDialog({
             </p>
           )}
 
-          <form id={formId} onSubmit={handleSubmit} className="space-y-4">
+          <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-4">
             {currentSection === "general" && (
               <div className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">

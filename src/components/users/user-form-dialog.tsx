@@ -307,12 +307,6 @@ export function UserFormDialog({
   function handleStepSubmit(e: FormEvent) {
     e.preventDefault();
 
-    const currentError = validateStep(step);
-    if (currentError) {
-      setStepError(currentError);
-      return;
-    }
-
     if (step < LAST_WIZARD_STEP) {
       setStepError(null);
       setStep((current) => (current + 1) as WizardStep);
@@ -688,7 +682,7 @@ export function UserFormDialog({
             </p>
           )}
 
-          <form id={formId} onSubmit={handleStepSubmit} className="space-y-5">
+          <form id={formId} noValidate onSubmit={handleStepSubmit} className="space-y-5">
             {renderWizardSection()}
           </form>
         </div>

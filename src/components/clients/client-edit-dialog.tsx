@@ -166,13 +166,13 @@ export function ClientEditDialog({
 
   function handleFormSubmit(e: FormEvent) {
     e.preventDefault();
+    if (step < 3) {
+      goNext();
+      return;
+    }
     const sectionError = validateSection(currentSection);
     if (sectionError) {
       setStepError(sectionError);
-      return;
-    }
-    if (step < 3) {
-      goNext();
       return;
     }
     submitRegistration();
@@ -247,6 +247,7 @@ export function ClientEditDialog({
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
           <form
             id="client-edit-wizard-form"
+            noValidate
             onSubmit={handleFormSubmit}
             className="flex h-full flex-col"
           >

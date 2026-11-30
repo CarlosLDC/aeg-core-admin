@@ -96,16 +96,6 @@ export function SealFormDialog({
   }
 
   function goNext() {
-    const parsed = sealFormSchema.safeParse(form);
-    const errors = zodFieldErrors(parsed);
-    if (errors && (errors.serial || errors.color || errors.status)) {
-      setFieldErrors({
-        serial: errors.serial,
-        color: errors.color,
-        status: errors.status,
-      });
-      return;
-    }
     setFieldErrors({});
     if (step < 2) {
       setStep(2);
@@ -208,6 +198,7 @@ export function SealFormDialog({
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
           <form
             id={formId}
+            noValidate
             onSubmit={handleFormSubmit}
             className="flex h-full flex-col"
           >
