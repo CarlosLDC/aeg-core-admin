@@ -87,16 +87,42 @@ describe("tools formatters", () => {
     expect(isToolsPrinter277(" gra0000277 ")).toBe(true);
     expect(isToolsPrinter277("0000277")).toBe(true);
     expect(isToolsPrinter277("277")).toBe(true);
+    expect(isToolsPrinter277("GRA0000148")).toBe(true);
+    expect(isToolsPrinter277(" gra0000148 ")).toBe(true);
+    expect(isToolsPrinter277("0000148")).toBe(true);
+    expect(isToolsPrinter277("148")).toBe(true);
     expect(isToolsPrinter277("GRA0000017")).toBe(false);
     expect(isToolsPrinter277("GRA0001277")).toBe(false);
     expect(isToolsPrinter277("GRA0002770")).toBe(false);
+    expect(isToolsPrinter277("GRA0001148")).toBe(false);
+    expect(isToolsPrinter277("GRA0001480")).toBe(false);
     expect(isToolsPrinter277("")).toBe(false);
     expect(isToolsPrinter277(null)).toBe(false);
   });
 
   it("allows only admin or the owning distributor to access printer 277 fiscalizacion commands", () => {
     const printer277 = samplePrinter({ serial: "GRA0000277", distributorId: 42 });
+    const printer148 = samplePrinter({ serial: "GRA0000148", distributorId: 42 });
     const otherPrinter = samplePrinter({ serial: "GRA0000017", distributorId: 42 });
+
+    expect(
+      canAccessToolsPrinter277FiscalizacionMode(
+        { role: "ADMIN", distributorId: null },
+        printer148,
+      ),
+    ).toBe(true);
+    expect(
+      canAccessToolsPrinter277FiscalizacionMode(
+        { role: "DISTRIBUTOR", distributorId: 42 },
+        printer148,
+      ),
+    ).toBe(true);
+    expect(
+      canAccessToolsPrinter277FiscalizacionMode(
+        { role: "TECHNICIAN", distributorId: null },
+        printer148,
+      ),
+    ).toBe(false);
 
     expect(
       canAccessToolsPrinter277FiscalizacionMode(
