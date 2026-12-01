@@ -8,6 +8,7 @@ import {
   CMD_REIM_REP,
   CMD_REP_Z,
   CMD_RESET_MF,
+  CMD_SET_IMP_INC,
   CMD_STA_INF,
   CMD_STAT_FIRM_SIN_DNF,
   CMD_WIFI_CONF,
@@ -25,6 +26,7 @@ import {
   STA_NO_FISCALIZA,
   STA_PIE_FIJ,
   STA_SI_FISCALIZA,
+  STA_TASA_IMP_INCLUIDO,
   STA_ULT_Z_TX_SENI,
   STA_VER_FEC_HOR,
   TEST_NOTE_DATE,
@@ -73,6 +75,17 @@ export function buildClockReadPayload(): string {
 
 export function buildFiscalizacionModePayload(enabled: boolean): string {
   return staInfPayload(enabled ? STA_SI_FISCALIZA : STA_NO_FISCALIZA);
+}
+
+export function buildTaxModeReadPayload(): string {
+  return staInfPayload(STA_TASA_IMP_INCLUIDO);
+}
+
+export function buildTaxModeWritePayload(taxIncluded: boolean): string {
+  return writeJson({
+    cmd: CMD_SET_IMP_INC,
+    data: taxIncluded ? 1 : 0,
+  });
 }
 
 export function buildBrokerStatusPayload(): string {

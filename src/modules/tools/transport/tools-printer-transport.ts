@@ -9,6 +9,7 @@ import type {
   ToolsReportXMode,
   ToolsReportXResponse,
   ToolsReportZResponse,
+  ToolsTaxModeReadResponse,
   ToolsTransmitZResponse,
   ToolsWifiScanResponse,
 } from "@/types/tools-mqtt";
@@ -23,6 +24,8 @@ export interface ToolsPrinterTransport {
 
   fetchStatus(): Promise<ToolsMqttStatusResponse>;
   fetchClock(): Promise<ToolsMqttClockResponse>;
+  readTaxMode(): Promise<ToolsTaxModeReadResponse>;
+  writeTaxMode(taxIncluded: boolean): Promise<ToolsMqttSimpleResponse>;
   scanWifi(): Promise<ToolsWifiScanResponse>;
   connectWifi(ssid: string, password: string): Promise<ToolsMqttSimpleResponse>;
   rebootPrinter(): Promise<ToolsMqttSimpleResponse>;

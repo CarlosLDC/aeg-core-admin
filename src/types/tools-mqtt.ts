@@ -21,6 +21,13 @@ export type ToolsMqttClockResponse = {
   dateTime?: string | null;
 };
 
+export type ToolsTaxModeReadResponse = {
+  success: boolean;
+  message?: string | null;
+  taxIncluded?: boolean | null;
+  rates?: number[];
+};
+
 export type ToolsMqttSimpleResponse = {
   success: boolean;
   message?: string | null;

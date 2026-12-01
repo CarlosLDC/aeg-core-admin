@@ -14,6 +14,8 @@ import {
   buildReportXPayload,
   buildReprintPayload,
   buildStatusPayload,
+  buildTaxModeReadPayload,
+  buildTaxModeWritePayload,
   buildTestCreditNotePayloads,
   buildTestDebitNotePayloads,
   buildTestGenerateZPayloads,
@@ -41,6 +43,7 @@ import {
   CMD_PIE_TI_F,
   CMD_REIM_REP,
   CMD_REP_Z,
+  CMD_SET_IMP_INC,
   CMD_W_FILE_SPIFF,
   CMD_WIFI_CONF,
   TOOLS_SERIAL_TIMEOUT_MS,
@@ -52,6 +55,7 @@ import {
   isHeaderFooterReadResponse,
   isLastTransmittedZResponse,
   isStatusResponse,
+  isTaxModeResponse,
   isWifiScanResponse,
   parseClockResponse,
   parseFiscalizacionModeResponse,
@@ -61,6 +65,8 @@ import {
   parseReprintChunks,
   parseSimpleAck,
   parseStatusResponse,
+  parseTaxModeResponse,
+  parseTaxModeWriteResponse,
   parseTransmitZResponse,
   parseWifiConnectResponse,
   parseWifiScanResponse,
@@ -103,6 +109,32 @@ export function createUsbSerialTransport(
         TOOLS_SERIAL_TIMEOUT_MS.status,
       );
       return parseClockResponse(response);
+    },
+
+    readTaxMode: async () => {
+      requireConnected();
+      const response = await session.publishAndAwaitMatcher(
+        buildTaxModeReadPayload(),
+        isTaxModeResponse,
+        TOOLS_SERIAL_TIMEOUT_MS.default,
+      );
+      return parseTaxModeResponse(response);
+    },
+
+    writeTaxMode: async (taxIncluded) => {
+      requireConnected();
+      const response = await session.publishAndAwaitObject(
+        buildTaxModeWritePayload(taxIncluded),
+        CMD_SET_IMP_INC,
+        TOOLS_SERIAL_TIMEOUT_MS.default,
+      );
+      parseTaxModeWriteResponse(response);
+      return {
+        success: true,
+        message: taxIncluded
+          ? "Impuesto incluido activado."
+          : "Impuesto excluido activado.",
+      };
     },
 
     scanWifi: async () => {

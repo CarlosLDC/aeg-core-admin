@@ -11,6 +11,8 @@ import {
   buildReportXPayload,
   buildReprintPayload,
   buildStatusPayload,
+  buildTaxModeReadPayload,
+  buildTaxModeWritePayload,
   buildTestGenerateZPayloads,
   buildWifiConnectPayload,
 } from "@/modules/tools/serial/tools-command-builder";
@@ -123,6 +125,21 @@ describe("tools-command-builder", () => {
     expect(JSON.parse(buildFiscalizacionModePayload(false))).toEqual({
       cmd: "StaInf",
       data: { status: "noFiscaliza" },
+    });
+  });
+
+  it("builds tax mode read and SetImpInc write payloads", () => {
+    expect(JSON.parse(buildTaxModeReadPayload())).toEqual({
+      cmd: "StaInf",
+      data: { status: "tasaImpIncluido" },
+    });
+    expect(JSON.parse(buildTaxModeWritePayload(true))).toEqual({
+      cmd: "SetImpInc",
+      data: 1,
+    });
+    expect(JSON.parse(buildTaxModeWritePayload(false))).toEqual({
+      cmd: "SetImpInc",
+      data: 0,
     });
   });
 });

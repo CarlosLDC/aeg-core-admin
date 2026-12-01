@@ -5,6 +5,7 @@ import type {
   ToolsMqttSimpleResponse,
   ToolsMqttStatusResponse,
   ToolsReportZData,
+  ToolsTaxModeReadResponse,
   ToolsTransmitZResponse,
   ToolsWifiNetwork,
 } from "@/types/tools-mqtt";
@@ -69,6 +70,18 @@ function isJsonArrayOfStrings(value: string): boolean {
       return false;
     }
     return node.every((element) => typeof element === "string");
+  } catch {
+    return false;
+  }
+}
+
+function isJsonArrayOfNumbers(value: string): boolean {
+  try {
+    const node = JSON.parse(value);
+    if (!Array.isArray(node) || node.length === 0) {
+      return false;
+    }
+    return node.every((element) => typeof element === "number" && Number.isFinite(element));
   } catch {
     return false;
   }
@@ -157,6 +170,16 @@ export function isClockResponse(item: FiscalMqttResponseItem | null): boolean {
   return item.dataS != null && CLOCK_DATE_TIME_PATTERN.test(item.dataS.trim());
 }
 
+export function isTaxModeResponse(item: FiscalMqttResponseItem | null): boolean {
+  if (item == null || !cmdEquals(item.cmd, CMD_STA_INF)) {
+    return false;
+  }
+  if (item.dataS == null || item.dataS.trim() === "") {
+    return false;
+  }
+  return isJsonArrayOfNumbers(item.dataS.trim());
+}
+
 export function isHeaderFooterReadResponse(item: FiscalMqttResponseItem | null): boolean {
   if (item == null || !cmdEquals(item.cmd, CMD_STA_INF)) {
     return false;
@@ -170,6 +193,7 @@ export function isHeaderFooterReadResponse(item: FiscalMqttResponseItem | null):
     isFormasPagoResponse(item) ||
     isLastTransmittedZResponse(item) ||
     isClockResponse(item) ||
+    isTaxModeResponse(item) ||
     isBrokerStatusResponse(item)
   ) {
     return false;
@@ -187,6 +211,7 @@ export function isFiscalizacionModeResponse(item: FiscalMqttResponseItem | null)
     !isWifiScanResponse(item) &&
     !isFormasPagoResponse(item) &&
     !isClockResponse(item) &&
+    !isTaxModeResponse(item) &&
     !isHeaderFooterReadResponse(item) &&
     !isBrokerStatusResponse(item)
   );
@@ -418,6 +443,49 @@ export function parseClockResponse(
     throw new Error("La impresora no devolvió una fecha y hora válida.");
   }
   return { success: true, dateTime: raw.replace(/\s+/g, " ") };
+}
+
+export function parseTaxModeResponse(
+  response: FiscalMqttResponseItem,
+): ToolsTaxModeReadResponse {
+  if (response.code != null && response.code !== 0) {
+    throw new Error(
+      `Error de impresora al consultar modo de impuesto (code: ${response.code})`,
+    );
+  }
+  if (response.dataD !== 0 && response.dataD !== 1) {
+    throw new Error("La impresora no devolvió un modo de impuesto válido.");
+  }
+  let rates: number[] = [];
+  if (response.dataS != null && response.dataS.trim() !== "") {
+    try {
+      const parsed = JSON.parse(response.dataS);
+      if (
+        Array.isArray(parsed) &&
+        parsed.every((value) => typeof value === "number" && Number.isFinite(value))
+      ) {
+        rates = parsed;
+      }
+    } catch {
+      rates = [];
+    }
+  }
+  return {
+    success: true,
+    taxIncluded: response.dataD === 1,
+    rates,
+  };
+}
+
+export function parseTaxModeWriteResponse(response: FiscalMqttResponseItem): void {
+  if (response.code === 0) {
+    return;
+  }
+  const message =
+    response.dataS != null && response.dataS.trim() !== ""
+      ? response.dataS
+      : `Error al configurar modo de impuesto (code: ${response.code})`;
+  throw new Error(message);
 }
 
 export type ResponseMatcher = (item: FiscalMqttResponseItem) => boolean;

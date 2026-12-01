@@ -13,6 +13,7 @@ import type {
   ToolsReportXMode,
   ToolsReportXResponse,
   ToolsReportZResponse,
+  ToolsTaxModeReadResponse,
   ToolsTransmitZResponse,
   ToolsWifiScanResponse,
 } from "@/types/tools-mqtt";
@@ -158,6 +159,36 @@ export async function fetchToolsClock(
     data,
     "No se pudo consultar la fecha y hora de la impresora.",
   );
+  return data;
+}
+
+export async function readToolsTaxMode(
+  printerId: number,
+): Promise<ToolsTaxModeReadResponse> {
+  const { data, status } = await toolsMqttFetch<ToolsTaxModeReadResponse>(
+    `${BASE}/tax-mode/read`,
+    { method: "POST", body: printerBody(printerId) },
+  );
+  ensureMqttOperationSuccess(
+    status,
+    data,
+    "No se pudo consultar el modo de impuesto de la impresora.",
+  );
+  return data;
+}
+
+export async function writeToolsTaxMode(
+  printerId: number,
+  taxIncluded: boolean,
+): Promise<ToolsMqttSimpleResponse> {
+  const { data, status } = await toolsMqttFetch<ToolsMqttSimpleResponse>(
+    `${BASE}/tax-mode/write`,
+    {
+      method: "POST",
+      body: JSON.stringify({ printerId, taxIncluded }),
+    },
+  );
+  ensureSuccess(status, data, "No se pudo configurar el modo de impuesto.");
   return data;
 }
 

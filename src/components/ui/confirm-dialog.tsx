@@ -37,6 +37,7 @@ export type ConfirmDialogOptions = {
 type ConfirmDialogProps = ConfirmDialogOptions & {
   open: boolean;
   loading?: boolean;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -64,6 +65,7 @@ function ConfirmDialogInner({
   alert = false,
   expectedText,
   loading = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
 }: Omit<ConfirmDialogProps, "open" | "requireConfirmationText"> & {
@@ -71,7 +73,7 @@ function ConfirmDialogInner({
 }) {
   const [typedText, setTypedText] = useState("");
   const requiresTypedConfirmation = expectedText.length > 0;
-  const canConfirm = isConfirmTextMatch(typedText, expectedText);
+  const canConfirm = !confirmDisabled && isConfirmTextMatch(typedText, expectedText);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

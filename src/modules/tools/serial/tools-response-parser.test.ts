@@ -3,7 +3,9 @@ import {
   isBrokerStatusResponse,
   isClockResponse,
   isFiscalizacionModeResponse,
+  isHeaderFooterReadResponse,
   isStatusResponse,
+  isTaxModeResponse,
   isWifiScanResponse,
   normalizeSeniatStatus,
   parseBrokerStatusResponse,
@@ -12,6 +14,8 @@ import {
   parseFiscalizacionModeResponse,
   parseFormasPagoResponse,
   parseStatusResponse,
+  parseTaxModeResponse,
+  parseTaxModeWriteResponse,
   parseWifiConnectResponse,
   parseWifiScanResponse,
 } from "@/modules/tools/serial/tools-response-parser";
@@ -209,5 +213,62 @@ describe("tools-response-parser", () => {
       success: false,
       message: "No permitido",
     });
+  });
+
+  it("detects and parses StaInf tasaImpIncluido and SetImpInc responses", () => {
+    const included = {
+      cmd: "StaInf",
+      code: 0,
+      dataD: 1,
+      dataS: "[0,1600,800,3100,0]",
+    };
+    expect(isTaxModeResponse(included)).toBe(true);
+    expect(isHeaderFooterReadResponse(included)).toBe(false);
+    expect(isStatusResponse(included)).toBe(false);
+    expect(parseTaxModeResponse(included)).toEqual({
+      success: true,
+      taxIncluded: true,
+      rates: [0, 1600, 800, 3100, 0],
+    });
+
+    expect(
+      parseTaxModeResponse({
+        cmd: "StaInf",
+        code: 0,
+        dataD: 0,
+        dataS: "[0,1600,800,3100,0]",
+      }),
+    ).toEqual({
+      success: true,
+      taxIncluded: false,
+      rates: [0, 1600, 800, 3100, 0],
+    });
+
+    expect(() =>
+      parseTaxModeResponse({
+        cmd: "StaInf",
+        code: 0,
+        dataD: 2,
+        dataS: "[0,1600,800,3100,0]",
+      }),
+    ).toThrow("La impresora no devolvió un modo de impuesto válido.");
+
+    expect(() =>
+      parseTaxModeWriteResponse({
+        cmd: "SetImpInc",
+        code: 0,
+        dataD: 1,
+        dataS: "Impuesto Incluido Activado",
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      parseTaxModeWriteResponse({
+        cmd: "SetImpInc",
+        code: 21,
+        dataD: 0,
+        dataS: "Valor SetImpInc debe ser 0 o 1",
+      }),
+    ).toThrow("Valor SetImpInc debe ser 0 o 1");
   });
 });

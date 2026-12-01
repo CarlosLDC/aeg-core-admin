@@ -30,6 +30,7 @@ export const CMD_IMP_REP_X = "impRepX";
 // Hoy impRepX imprime al generar; impFis:0 no basta. Cuando el usuario aporte el comando
 // correcto, actualizar buildReportXPayload / reportXPayload y el flujo visualize→print.
 export const CMD_DESC_FP = "descFP";
+export const CMD_SET_IMP_INC = "SetImpInc";
 export const CMD_W_FILE_SPIFF = "wFileSPIFF";
 export const CMD_PIE_TI_F = "pieTiF";
 export const CMD_REIM_REP = "reimRep";
@@ -49,6 +50,7 @@ export const STA_MEDIOS_PAGOS = "MediosPagos";
 export const STA_ENC_FIJ = "staEncFij";
 export const STA_PIE_FIJ = "staPieFij";
 export const STA_VER_FEC_HOR = "verFecHor";
+export const STA_TASA_IMP_INCLUIDO = "tasaImpIncluido";
 export const STA_EST_CRED_MQTT1 = "EstCredMqtt1";
 export const STA_NO_FISCALIZA = "noFiscaliza";
 export const STA_SI_FISCALIZA = "siFiscaliza";

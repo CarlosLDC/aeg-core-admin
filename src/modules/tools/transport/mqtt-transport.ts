@@ -8,6 +8,7 @@ import {
   readToolsFooter,
   readToolsFormasPago,
   readToolsHeader,
+  readToolsTaxMode,
   rebootToolsPrinter,
   reprintToolsDocument,
   scanToolsWifi,
@@ -21,6 +22,7 @@ import {
   writeToolsFooter,
   writeToolsFormasPago,
   writeToolsHeader,
+  writeToolsTaxMode,
 } from "@/lib/tools-mqtt-api";
 import type { ToolsPrinterTransport } from "@/modules/tools/transport/tools-printer-transport";
 
@@ -37,6 +39,8 @@ export function createMqttTransport(
 
     fetchStatus: () => fetchToolsMqttStatus(printerId),
     fetchClock: () => fetchToolsClock(printerId),
+    readTaxMode: () => readToolsTaxMode(printerId),
+    writeTaxMode: (taxIncluded) => writeToolsTaxMode(printerId, taxIncluded),
     scanWifi: () => scanToolsWifi(printerId),
     connectWifi: (ssid, password) => connectToolsWifi(printerId, ssid, password),
     rebootPrinter: () => rebootToolsPrinter(printerId),

@@ -21,6 +21,7 @@ import { ToolsPrinterTransportShell } from "@/components/tools/tools-printer-tra
 import { ToolsRebootPrinterButton } from "@/components/tools/tools-reboot-printer-button";
 import { ToolsReporteZSection } from "@/components/tools/tools-reporte-z-section";
 import { ToolsReprintSection } from "@/components/tools/tools-reprint-section";
+import { ToolsTaxModeCard } from "@/components/tools/tools-tax-mode-card";
 import { ToolsTestDocumentsSection } from "@/components/tools/tools-test-documents-section";
 import { canAccessToolsPrinter277FiscalizacionMode } from "@/modules/tools/shared/formatters";
 import { useToolsPrinters } from "@/modules/tools/printers/use-tools-printers";
@@ -149,6 +150,9 @@ function ToolsPrinterDetailContent({ serial }: ToolsPrinterDetailViewProps) {
               />
             );
           })}
+          <ToolsTaxModeCard
+            disabled={!connection.transportReady || remoteActionsDisabled}
+          />
           <ToolsRebootPrinterButton
             variant="card"
             disabled={!connection.transportReady || remoteActionsDisabled}
