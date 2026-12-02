@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ClipboardPaste, FileText, Loader2, Upload } from "lucide-react";
+import { Camera, ClipboardPaste, FileText, Loader2, Plus, Upload } from "lucide-react";
 import type { PaymentExtractResult } from "@/lib/payment-extract";
 import {
   PAYMENT_SCAN_ACCEPT,
@@ -122,66 +122,81 @@ export function PaymentReceiptScan({
         }}
         className={cn(
           "rounded-xl border border-dashed transition-colors",
-          compact ? "px-3.5 py-3" : "px-4 py-4",
+          compact ? "p-3.5 sm:px-4 sm:py-3" : "p-4",
           dragging
             ? "border-accent bg-accent/10"
             : "border-border bg-foreground/[0.02]",
           disabled && "opacity-60",
         )}
       >
-        <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3 sm:min-w-0 sm:flex-1">
+            <div
+              className={cn(
+                "flex shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent",
+                compact ? "size-10 sm:size-9" : "size-11",
+              )}
+            >
+              {analyzing ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+              ) : file?.type === "application/pdf" ? (
+                <FileText className="size-4" aria-hidden />
+              ) : (
+                <>
+                  <Camera className="size-4 sm:hidden" aria-hidden />
+                  <Upload className="hidden size-4 sm:block" aria-hidden />
+                </>
+              )}
+            </div>
+            <div className="min-w-0 flex-1 space-y-0.5 text-left">
+              <p className="text-sm font-medium text-card-foreground">
+                {analyzing
+                  ? "Analizando comprobante con IA…"
+                  : "Escanear comprobante"}
+              </p>
+              <p className="text-xs leading-relaxed text-muted sm:hidden">
+                Sube una captura o PDF; la IA llena los datos al instante.
+              </p>
+              <p className="hidden text-xs leading-relaxed text-muted sm:block">
+                {enableClipboardPaste ? (
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    <span>Sube, arrastra o pega con</span>
+                    <kbd className="inline-flex items-center gap-0.5 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] font-medium text-card-foreground">
+                      <ClipboardPaste className="size-2.5" aria-hidden />
+                      Ctrl+V
+                    </kbd>
+                    <span>(solo extrae datos, no guarda archivos).</span>
+                  </span>
+                ) : (
+                  "Elige imagen o PDF del comprobante; se analizará al instante."
+                )}
+              </p>
+            </div>
+          </div>
+
           <div
             className={cn(
-              "flex shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent",
-              compact ? "size-9" : "size-11",
+              "grid w-full shrink-0 gap-2 sm:flex sm:w-auto sm:items-center",
+              onRequestManual ? "grid-cols-2" : "grid-cols-1",
             )}
           >
-            {analyzing ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-            ) : file?.type === "application/pdf" ? (
-              <FileText className="size-4" aria-hidden />
-            ) : (
-              <Upload className="size-4" aria-hidden />
-            )}
-          </div>
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="text-sm font-medium text-card-foreground">
-              {analyzing
-                ? "Analizando comprobante con IA…"
-                : "Escanear o pegar comprobante"}
-            </p>
-            <p className="text-xs leading-relaxed text-muted">
-              {enableClipboardPaste ? (
-                <span className="inline-flex flex-wrap items-center justify-center gap-1 sm:justify-start">
-                  <span>Sube, arrastra o pega con</span>
-                  <kbd className="inline-flex items-center gap-0.5 rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] font-medium text-card-foreground">
-                    <ClipboardPaste className="size-2.5" aria-hidden />
-                    Ctrl+V
-                  </kbd>
-                  <span>(solo extrae datos, no guarda archivos).</span>
-                </span>
-              ) : (
-                "Elige imagen o PDF del comprobante; se analizará al instante."
-              )}
-            </p>
-          </div>
-          <div className="flex w-full shrink-0 flex-wrap items-center justify-center gap-2 sm:w-auto sm:justify-end">
             <button
               type="button"
               disabled={disabled || analyzing}
               onClick={() => inputRef.current?.click()}
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-50 sm:min-h-9 sm:px-3 sm:py-1.5 sm:text-xs"
             >
-              {file ? "Otro archivo" : "Elegir archivo"}
+              {file ? "Otro archivo" : "Subir captura"}
             </button>
             {onRequestManual ? (
               <button
                 type="button"
                 disabled={disabled || analyzing}
                 onClick={onRequestManual}
-                className="inline-flex min-h-9 items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-foreground/5 hover:text-foreground disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-border/70 bg-background px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-foreground/5 hover:text-foreground disabled:opacity-50 sm:min-h-9 sm:border-transparent sm:bg-transparent sm:px-2.5 sm:py-1.5 sm:text-xs"
               >
-                + Manual
+                <Plus className="size-3.5" aria-hidden />
+                Manual
               </button>
             ) : null}
           </div>

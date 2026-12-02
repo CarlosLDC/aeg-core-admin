@@ -437,7 +437,7 @@ export function PrinterAssignmentDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -450,9 +450,13 @@ export function PrinterAssignmentDialog({
         onClick={onClose}
       />
 
-      <div className="relative flex max-h-[min(90vh,100dvh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl">
-        <div className="shrink-0 border-b border-border px-5 py-4 sm:px-6">
-          <div className="flex items-start justify-between gap-4">
+      <div className="relative flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border-t border-border bg-card shadow-xl sm:max-h-[min(90vh,100dvh)] sm:rounded-xl sm:border">
+        <div
+          className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border sm:hidden"
+          aria-hidden
+        />
+        <div className="shrink-0 border-b border-border px-4 pb-3.5 pt-3 sm:px-6 sm:py-4">
+          <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2
                 id={titleId}
@@ -482,19 +486,19 @@ export function PrinterAssignmentDialog({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="rounded-lg p-1.5 text-muted hover:bg-foreground/5 disabled:opacity-50"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-foreground/5 disabled:opacity-50"
               aria-label="Cerrar"
             >
               <X className="size-5" />
             </button>
           </div>
 
-          <p className="mt-2.5 text-sm text-muted">
+          <p className="mt-2 text-xs leading-relaxed text-muted sm:mt-2.5 sm:text-sm">
             {resolveAssignmentStepSubtitle(activeStep, printerCount)}
           </p>
 
           <nav
-            className="mt-3.5 grid gap-1.5"
+            className="mt-3 grid gap-1 sm:mt-3.5 sm:gap-1.5"
             style={{
               gridTemplateColumns: `repeat(${wizardSteps.length}, minmax(0, 1fr))`,
             }}
@@ -513,7 +517,7 @@ export function PrinterAssignmentDialog({
                   disabled={!canNavigate}
                   onClick={() => goToStep(wizardStep)}
                   className={cn(
-                    "flex min-w-0 items-center justify-center gap-2 rounded-lg px-3 py-2 text-center transition-colors",
+                    "flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-center transition-colors sm:flex-row sm:gap-2 sm:px-3",
                     "hover:bg-foreground/5 disabled:cursor-default disabled:opacity-50",
                     isActive && "bg-accent/10 text-accent",
                     isDone && !isActive && "text-card-foreground",
@@ -521,10 +525,19 @@ export function PrinterAssignmentDialog({
                   )}
                   aria-current={isActive ? "step" : undefined}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden />
-                  <span className="truncate text-xs font-medium">{label}</span>
+                  <span className="relative inline-flex shrink-0">
+                    <Icon className="size-4" aria-hidden />
+                    {wizardStep === 3 && payments.length > 0 ? (
+                      <span className="absolute -right-2 -top-1.5 inline-flex size-4 items-center justify-center rounded-full bg-accent text-[9px] font-semibold text-accent-foreground sm:hidden">
+                        {payments.length}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="w-full truncate text-[11px] font-medium leading-tight sm:w-auto sm:text-xs">
+                    {label}
+                  </span>
                   {wizardStep === 3 && payments.length > 0 ? (
-                    <span className="inline-flex size-4.5 items-center justify-center rounded-full bg-accent text-[10px] font-semibold text-accent-foreground">
+                    <span className="hidden size-4.5 items-center justify-center rounded-full bg-accent text-[10px] font-semibold text-accent-foreground sm:inline-flex">
                       {payments.length}
                     </span>
                   ) : null}
@@ -541,9 +554,10 @@ export function PrinterAssignmentDialog({
         >
           <div
             className={cn(
-              "flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-5 sm:px-6",
-              activeStep === 1 && "h-[420px]",
+              "flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 sm:py-5",
+              activeStep === 1 && "min-h-[300px] sm:h-[420px]",
             )}
+            style={{ touchAction: "pan-y" }}
           >
             {error || fieldError ? (
               <p
@@ -699,21 +713,21 @@ export function PrinterAssignmentDialog({
                               setFieldError(null);
                             }}
                             className={cn(
-                              "flex h-full flex-col justify-between rounded-xl border p-3.5 text-left transition-all",
+                              "flex h-full flex-row items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all sm:flex-col sm:items-start sm:justify-between",
                               active
                                 ? activeStyle
                                 : "border-border bg-background hover:bg-foreground/[0.03]",
                             )}
                           >
-                            <div>
+                            <div className="min-w-0">
                               <span className="block text-sm font-semibold text-card-foreground">
                                 {card.title}
                               </span>
-                              <span className="mt-1 block text-xs leading-relaxed text-muted">
+                              <span className="mt-0.5 block text-xs leading-relaxed text-muted sm:mt-1">
                                 {card.subtitle}
                               </span>
                             </div>
-                            <span className="mt-3.5 inline-flex w-fit items-center gap-1.5 rounded-full border border-border/70 bg-card/85 px-2.5 py-0.5 text-[11px] font-medium text-card-foreground">
+                            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/70 bg-card/85 px-2.5 py-1 text-[11px] font-medium text-card-foreground sm:mt-3.5 sm:py-0.5">
                               <Package
                                 className="size-3 text-muted"
                                 aria-hidden
@@ -734,7 +748,7 @@ export function PrinterAssignmentDialog({
                         <strong>Sumar a orden existente</strong>.
                       </p>
                     ) : (
-                      <div className="grid gap-3.5 rounded-xl border border-border bg-foreground/[0.015] p-4 sm:grid-cols-2">
+                      <div className="grid gap-3.5 rounded-xl border border-border bg-foreground/[0.015] p-3.5 sm:grid-cols-2 sm:p-4">
                         <label className="block">
                           <FieldLabel>Número de orden (opcional)</FieldLabel>
                           <input
@@ -744,7 +758,10 @@ export function PrinterAssignmentDialog({
                             disabled={saving}
                             onChange={(e) => setNumeroFactura(e.target.value)}
                             placeholder="Ej. FAC-00123"
-                            className={cn(formFieldInputClass, "font-mono")}
+                            className={cn(
+                              formFieldInputClass,
+                              "h-11 font-mono text-base sm:h-10 sm:text-sm",
+                            )}
                           />
                         </label>
                         <label className="block">
@@ -758,7 +775,10 @@ export function PrinterAssignmentDialog({
                             disabled={saving}
                             onChange={(e) => setMontoTotal(e.target.value)}
                             placeholder="Ej. 1200.00"
-                            className={cn(formFieldInputClass, "font-mono")}
+                            className={cn(
+                              formFieldInputClass,
+                              "h-11 font-mono text-base sm:h-10 sm:text-sm",
+                            )}
                           />
                         </label>
                       </div>
@@ -793,80 +813,127 @@ export function PrinterAssignmentDialog({
                 />
 
                 {payments.length > 0 ? (
-                  <div className="space-y-2.5">
-                    {payments.map((item) => (
+                  <div className="space-y-3">
+                    {payments.map((item, idx) => (
                       <div
                         key={item.key}
-                        className="grid gap-2 rounded-xl border border-border bg-background p-3 sm:grid-cols-[1.1fr_0.9fr_1.1fr_1fr_auto] sm:items-center"
+                        className="rounded-xl border border-border bg-background p-3.5 sm:p-3"
                       >
-                        <NativeSelect
-                          aria-label="Método o banco"
-                          value={item.metodoBanco}
-                          disabled={saving}
-                          onChange={(e) =>
-                            updatePaymentDraft(item.key, {
-                              metodoBanco: e.target
-                                .value as CommercialPaymentMethod,
-                            })
-                          }
-                        >
-                          {COMMERCIAL_PAYMENT_METHODS.map((method) => (
-                            <option key={method} value={method}>
-                              {COMMERCIAL_PAYMENT_METHOD_LABELS[method]}
-                            </option>
-                          ))}
-                        </NativeSelect>
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          inputMode="decimal"
-                          aria-label="Monto"
-                          value={item.monto}
-                          disabled={saving}
-                          onChange={(e) =>
-                            updatePaymentDraft(item.key, {
-                              monto: e.target.value,
-                            })
-                          }
-                          placeholder="Monto"
-                          className={cn(formFieldInputClass, "font-mono")}
-                        />
-                        <input
-                          type="text"
-                          maxLength={100}
-                          aria-label="Referencia"
-                          value={item.referencia}
-                          disabled={saving}
-                          onChange={(e) =>
-                            updatePaymentDraft(item.key, {
-                              referencia: e.target.value,
-                            })
-                          }
-                          placeholder="Referencia"
-                          className={cn(formFieldInputClass, "font-mono")}
-                        />
-                        <input
-                          type="date"
-                          aria-label="Fecha de pago"
-                          value={item.fechaPago}
-                          disabled={saving}
-                          onChange={(e) =>
-                            updatePaymentDraft(item.key, {
-                              fechaPago: e.target.value,
-                            })
-                          }
-                          className={formFieldInputClass}
-                        />
-                        <button
-                          type="button"
-                          disabled={saving}
-                          onClick={() => removePaymentDraft(item.key)}
-                          aria-label="Quitar pago"
-                          className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-50"
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
+                        <div className="mb-2.5 flex items-center justify-between sm:hidden">
+                          <span className="text-xs font-semibold text-card-foreground">
+                            Pago #{idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => removePaymentDraft(item.key)}
+                            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-500/10 disabled:opacity-50 dark:text-rose-400"
+                          >
+                            <Trash2 className="size-3.5" aria-hidden />
+                            Quitar
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[1.1fr_0.9fr_1.1fr_1fr_auto] sm:items-center sm:gap-2">
+                          <label className="block">
+                            <span className="mb-1 block text-[11px] font-medium text-muted sm:sr-only">
+                              Método / Banco
+                            </span>
+                            <NativeSelect
+                              aria-label="Método o banco"
+                              value={item.metodoBanco}
+                              disabled={saving}
+                              onChange={(e) =>
+                                updatePaymentDraft(item.key, {
+                                  metodoBanco: e.target
+                                    .value as CommercialPaymentMethod,
+                                })
+                              }
+                              className="h-11 text-base sm:h-10 sm:text-sm"
+                            >
+                              {COMMERCIAL_PAYMENT_METHODS.map((method) => (
+                                <option key={method} value={method}>
+                                  {COMMERCIAL_PAYMENT_METHOD_LABELS[method]}
+                                </option>
+                              ))}
+                            </NativeSelect>
+                          </label>
+                          <label className="block">
+                            <span className="mb-1 block text-[11px] font-medium text-muted sm:sr-only">
+                              Monto
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              inputMode="decimal"
+                              aria-label="Monto"
+                              value={item.monto}
+                              disabled={saving}
+                              onChange={(e) =>
+                                updatePaymentDraft(item.key, {
+                                  monto: e.target.value,
+                                })
+                              }
+                              placeholder="0.00"
+                              className={cn(
+                                formFieldInputClass,
+                                "h-11 font-mono text-base sm:h-10 sm:text-sm",
+                              )}
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="mb-1 block text-[11px] font-medium text-muted sm:sr-only">
+                              Referencia
+                            </span>
+                            <input
+                              type="text"
+                              maxLength={100}
+                              aria-label="Referencia"
+                              value={item.referencia}
+                              disabled={saving}
+                              onChange={(e) =>
+                                updatePaymentDraft(item.key, {
+                                  referencia: e.target.value,
+                                })
+                              }
+                              placeholder="Referencia"
+                              className={cn(
+                                formFieldInputClass,
+                                "h-11 font-mono text-base sm:h-10 sm:text-sm",
+                              )}
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="mb-1 block text-[11px] font-medium text-muted sm:sr-only">
+                              Fecha
+                            </span>
+                            <input
+                              type="date"
+                              aria-label="Fecha de pago"
+                              value={item.fechaPago}
+                              disabled={saving}
+                              onChange={(e) =>
+                                updatePaymentDraft(item.key, {
+                                  fechaPago: e.target.value,
+                                })
+                              }
+                              className={cn(
+                                formFieldInputClass,
+                                "h-11 text-base sm:h-10 sm:text-sm",
+                              )}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => removePaymentDraft(item.key)}
+                            aria-label="Quitar pago"
+                            className="hidden size-9 items-center justify-center rounded-lg text-muted hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-50 sm:inline-flex"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -880,17 +947,17 @@ export function PrinterAssignmentDialog({
             )}
           </div>
 
-          <div className="shrink-0 border-t border-border px-5 py-3.5 sm:px-6">
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-xs text-muted">
+          <div className="shrink-0 border-t border-border px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <span className="hidden text-xs text-muted sm:inline">
                 Paso {activeStep} de {wizardSteps.length}
               </span>
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end [&_button]:w-full sm:[&_button]:w-auto">
+              <div className="grid grid-cols-[1fr_1.6fr] gap-2.5 sm:flex sm:justify-end">
                 <button
                   type="button"
                   onClick={handleBack}
                   disabled={saving}
-                  className="inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-foreground/5 disabled:opacity-50"
+                  className="inline-flex h-11 items-center justify-center rounded-lg border border-border px-4 text-sm font-medium text-muted hover:bg-foreground/5 disabled:opacity-50 sm:h-10 sm:border-transparent"
                 >
                   {activeStep === 1 ? "Cancelar" : "Atrás"}
                 </button>
@@ -898,7 +965,7 @@ export function PrinterAssignmentDialog({
                   type="submit"
                   form={formId}
                   disabled={submitDisabled}
-                  className="flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex h-11 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:h-10 sm:font-medium"
                 >
                   {saving ? (
                     <Loader2 className="size-4 animate-spin" aria-hidden />

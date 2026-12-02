@@ -1593,32 +1593,41 @@ export function PrintersManager() {
       </div>
 
       {canAssignInitialized && selectedAssignPrinters.length > 0 ? (
-        <div className="fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 pointer-events-none">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card/95 px-4 py-2.5 shadow-xl backdrop-blur-md">
-            <span className="inline-flex items-center gap-2 text-sm font-medium text-card-foreground">
-              <PackageCheck className="size-4 text-accent" aria-hidden />
-              <span>
-                {selectedAssignPrinters.length}{" "}
-                {selectedAssignPrinters.length === 1
-                  ? "impresora seleccionada"
-                  : "impresoras seleccionadas"}
+        <div className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3 sm:bottom-5 sm:px-4">
+          <div className="pointer-events-auto flex w-full max-w-md flex-col gap-2.5 rounded-2xl border border-border bg-card/95 p-3 shadow-xl backdrop-blur-md sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-2 text-sm font-medium text-card-foreground">
+                <PackageCheck className="size-4 shrink-0 text-accent" aria-hidden />
+                <span>
+                  {selectedAssignPrinters.length}{" "}
+                  {selectedAssignPrinters.length === 1
+                    ? "impresora seleccionada"
+                    : "impresoras seleccionadas"}
+                </span>
               </span>
-            </span>
-            <span className="h-4 w-px bg-border" aria-hidden />
+              <button
+                type="button"
+                onClick={() => setSelectedAssignIds(new Set())}
+                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-foreground/5 hover:text-card-foreground sm:hidden"
+              >
+                Limpiar
+              </button>
+            </div>
+            <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden />
             <button
               type="button"
               onClick={() => setSelectedAssignIds(new Set())}
-              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-foreground/5 hover:text-card-foreground"
+              className="hidden rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-foreground/5 hover:text-card-foreground sm:inline-flex"
             >
               Limpiar
             </button>
             <button
               type="button"
               onClick={openBatchAssignment}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-foreground shadow-sm transition-opacity hover:opacity-90"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground shadow-sm transition-opacity hover:opacity-90 sm:min-h-9 sm:w-auto sm:rounded-lg sm:px-3.5 sm:py-1.5 sm:text-xs"
             >
               Asignar y generar orden
-              <ArrowRight className="size-3.5" aria-hidden />
+              <ArrowRight className="size-4 sm:size-3.5" aria-hidden />
             </button>
           </div>
         </div>
