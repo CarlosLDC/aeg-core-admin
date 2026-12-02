@@ -5,7 +5,7 @@ import type {
 import type { CommercialPaymentMethod } from "@/types/commercial-payment";
 import { todayIsoDate } from "@/lib/datetime-form";
 
-export type AssignmentWizardStep = 1 | 2;
+export type AssignmentWizardStep = 1 | 2 | 3;
 
 export type AssignmentOrderMode = "new" | "existing";
 
@@ -36,14 +36,20 @@ export function createInlinePaymentDraft(
   };
 }
 
-export function getAssignmentWizardSteps(): {
+export function getAssignmentWizardSteps(
+  includePaymentsStep = true,
+): {
   step: AssignmentWizardStep;
   label: string;
 }[] {
-  return [
+  const base: { step: AssignmentWizardStep; label: string }[] = [
     { step: 1, label: "Distribuidora" },
     { step: 2, label: "Orden y condición" },
   ];
+  if (includePaymentsStep) {
+    base.push({ step: 3, label: "Comprobantes" });
+  }
+  return base;
 }
 
 export function resolveAssignmentStepSubtitle(
@@ -58,16 +64,19 @@ export function resolveAssignmentStepSubtitle(
         : "Selecciona la distribuidora a la que asignarás esta impresora.";
     case 2:
       return plural
-        ? "Vincula las impresoras a una orden nueva o existente."
-        : "Vincula la impresora a una orden nueva o existente.";
+        ? "Define la orden, condición comercial y datos opcionales."
+        : "Define la orden, condición comercial y datos opcionales.";
+    case 3:
+      return "Opcional: pega o sube comprobantes para extraer los datos con IA, o continúa sin pagos.";
   }
 }
 
 export function resolveAssignmentSubmitLabel(
   step: AssignmentWizardStep,
+  lastStep: AssignmentWizardStep = 2,
   printerCount = 1,
 ): string {
-  if (step < 2) return "Siguiente";
+  if (step < lastStep) return "Siguiente";
   return printerCount > 1
     ? `Asignar ${printerCount} impresoras`
     : "Asignar impresora";

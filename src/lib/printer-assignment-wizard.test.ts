@@ -9,14 +9,20 @@ import {
 } from "./printer-assignment-wizard";
 
 describe("printer-assignment-wizard", () => {
-  it("builds the two distributor and order steps", () => {
-    expect(getAssignmentWizardSteps()).toEqual([
+  it("builds 3 steps with receipts subsection or 2 steps when omitted", () => {
+    expect(getAssignmentWizardSteps(true)).toEqual([
+      { step: 1, label: "Distribuidora" },
+      { step: 2, label: "Orden y condición" },
+      { step: 3, label: "Comprobantes" },
+    ]);
+    expect(getAssignmentWizardSteps(false)).toEqual([
       { step: 1, label: "Distribuidora" },
       { step: 2, label: "Orden y condición" },
     ]);
-    expect(resolveAssignmentSubmitLabel(1, 1)).toBe("Siguiente");
-    expect(resolveAssignmentSubmitLabel(2, 1)).toBe("Asignar impresora");
-    expect(resolveAssignmentSubmitLabel(2, 6)).toBe("Asignar 6 impresoras");
+    expect(resolveAssignmentSubmitLabel(1, 3, 1)).toBe("Siguiente");
+    expect(resolveAssignmentSubmitLabel(2, 3, 1)).toBe("Siguiente");
+    expect(resolveAssignmentSubmitLabel(3, 3, 1)).toBe("Asignar impresora");
+    expect(resolveAssignmentSubmitLabel(2, 2, 6)).toBe("Asignar 6 impresoras");
     expect(resolveAssignmentStepSubtitle(1, 4)).toContain("4 impresoras");
   });
 

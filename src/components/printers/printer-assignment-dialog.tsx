@@ -2,10 +2,9 @@
 
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
 import {
+  Banknote,
   Building2,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Clock,
   Loader2,
   Package,
@@ -22,7 +21,6 @@ import type { SelectOption } from "@/components/printers/printer-form-dialog";
 import { PrinterActionPickerPanel } from "@/components/printers/printer-action-picker-panel";
 import { PrinterStatusTransition } from "@/components/printers/printer-status-transition";
 import { FieldLabel } from "@/components/ui/field-label";
-import { FormDialogFooterBar } from "@/components/ui/form-dialog-footer";
 import { NativeSelect } from "@/components/ui/native-select";
 import { matchesSearch } from "@/components/ui/searchable-select";
 import { SegmentedToggle } from "@/components/ui/segmented-toggle";
@@ -69,6 +67,7 @@ type PrinterAssignmentDialogProps = {
 const STEP_ICONS = {
   1: Building2,
   2: ReceiptText,
+  3: Banknote,
 } as const;
 
 type ConditionCardDef = {
@@ -145,7 +144,6 @@ export function PrinterAssignmentDialog({
   const [condition, setCondition] = useState<PrinterBatchAssignCondition>(
     canManagePayments ? "PAID" : "PENDING",
   );
-  const [showOrderDetails, setShowOrderDetails] = useState(false);
   const [numeroFactura, setNumeroFactura] = useState("");
   const [montoTotal, setMontoTotal] = useState("");
   const [payments, setPayments] = useState<InlinePaymentDraft[]>([]);
@@ -185,6 +183,15 @@ export function PrinterAssignmentDialog({
     if (!Number.isInteger(id) || id <= 0) return null;
     return assignableOrders.find((o) => o.id === id) ?? null;
   }, [assignableOrders, selectedOrderId]);
+
+  const includePaymentsStep =
+    canManagePayments &&
+    (orderMode === "existing" ||
+      condition === "PAID" ||
+      condition === "PENDING");
+
+  const lastStep: AssignmentWizardStep = includePaymentsStep ? 3 : 2;
+  const activeStep: AssignmentWizardStep = step > lastStep ? lastStep : step;
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -235,7 +242,10 @@ export function PrinterAssignmentDialog({
   }, [hasValidDistributor, parsedDistributorId]);
 
   const disabled = saving || catalogLoading;
-  const wizardSteps = useMemo(() => getAssignmentWizardSteps(), []);
+  const wizardSteps = useMemo(
+    () => getAssignmentWizardSteps(includePaymentsStep),
+    [includePaymentsStep],
+  );
   const printerCount = printers.length;
 
   const resultingStatus: "asignada" | "en_consignacion" = useMemo(() => {
@@ -247,10 +257,20 @@ export function PrinterAssignmentDialog({
     return resolveResultingStatusForNewOrder(condition);
   }, [orderMode, selectedExistingOrder, condition]);
 
-  const showPaymentsSection =
-    canManagePayments &&
-    ((orderMode === "new" && (condition === "PAID" || condition === "PENDING")) ||
-      (orderMode === "existing" && selectedExistingOrder != null));
+  function validateStep2(): boolean {
+    if (orderMode === "existing" && !selectedExistingOrder) {
+      setFieldError("Selecciona una orden existente o cambia a Nueva orden.");
+      return false;
+    }
+    if (orderMode === "new" && canManagePayments && montoTotal.trim() !== "") {
+      const n = Number(montoTotal.trim().replace(",", "."));
+      if (!Number.isFinite(n) || n < 0) {
+        setFieldError("El monto total de la orden no puede ser negativo.");
+        return false;
+      }
+    }
+    return true;
+  }
 
   function goToStep(target: AssignmentWizardStep) {
     if (saving) return;
@@ -258,8 +278,20 @@ export function PrinterAssignmentDialog({
       setFieldError("Selecciona una distribuidora válida.");
       return;
     }
+    if (target > 2 && !validateStep2()) {
+      return;
+    }
     setFieldError(null);
     setStep(target);
+  }
+
+  function handleBack() {
+    if (activeStep === 1) {
+      onClose();
+      return;
+    }
+    setFieldError(null);
+    setStep((activeStep - 1) as AssignmentWizardStep);
   }
 
   function updatePaymentDraft(
@@ -278,7 +310,7 @@ export function PrinterAssignmentDialog({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
 
-    if (step === 1) {
+    if (activeStep === 1) {
       if (!hasValidDistributor) {
         setFieldError("Selecciona una distribuidora válida.");
         return;
@@ -288,28 +320,30 @@ export function PrinterAssignmentDialog({
       return;
     }
 
+    if (activeStep === 2 && lastStep === 3) {
+      if (!validateStep2()) return;
+      setFieldError(null);
+      setStep(3);
+      return;
+    }
+
     if (!hasValidDistributor) {
       setFieldError("Selecciona una distribuidora válida.");
       setStep(1);
       return;
     }
 
-    if (orderMode === "existing" && !selectedExistingOrder) {
-      setFieldError("Selecciona una orden existente o cambia a Nueva orden.");
+    if (!validateStep2()) {
+      setStep(2);
       return;
     }
 
     let parsedMontoTotal: number | null = null;
     if (orderMode === "new" && canManagePayments && montoTotal.trim() !== "") {
-      const n = Number(montoTotal.trim().replace(",", "."));
-      if (!Number.isFinite(n) || n < 0) {
-        setFieldError("El monto total de la orden no puede ser negativo.");
-        return;
-      }
-      parsedMontoTotal = n;
+      parsedMontoTotal = Number(montoTotal.trim().replace(",", "."));
     }
 
-    const activePayments = showPaymentsSection ? payments : [];
+    const activePayments = includePaymentsStep ? payments : [];
     const paymentPayloadsOrError = toAssignmentPaymentPayloads(activePayments);
     if (typeof paymentPayloadsOrError === "string") {
       setFieldError(paymentPayloadsOrError);
@@ -366,7 +400,7 @@ export function PrinterAssignmentDialog({
           <PrinterStatusTransition from="sin_asignar" to={resultingStatus} />
         </>
       ),
-      confirmLabel: resolveAssignmentSubmitLabel(2, printerCount),
+      confirmLabel: resolveAssignmentSubmitLabel(lastStep, lastStep, printerCount),
     });
     if (!accepted) return;
 
@@ -390,6 +424,17 @@ export function PrinterAssignmentDialog({
   const serialPreview = printers.slice(0, 4);
   const extraSerials = Math.max(0, printers.length - serialPreview.length);
 
+  const submitDisabled =
+    activeStep === 1
+      ? disabled || !hasValidDistributor || distributorOptions.length === 0
+      : activeStep === 2
+        ? saving ||
+          !hasValidDistributor ||
+          (orderMode === "existing" && !selectedExistingOrder)
+        : saving ||
+          !hasValidDistributor ||
+          (orderMode === "existing" && !selectedExistingOrder);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
@@ -405,8 +450,8 @@ export function PrinterAssignmentDialog({
         onClick={onClose}
       />
 
-      <div className="relative flex h-[min(90vh,760px)] max-h-[min(92vh,100dvh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl">
-        <div className="shrink-0 border-b border-border px-4 py-4 sm:px-6">
+      <div className="relative flex max-h-[min(90vh,100dvh)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl">
+        <div className="shrink-0 border-b border-border px-5 py-4 sm:px-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <h2
@@ -421,7 +466,7 @@ export function PrinterAssignmentDialog({
                 {serialPreview.map((p) => (
                   <span
                     key={p.id}
-                    className="inline-flex items-center gap-1 rounded-md border border-border bg-foreground/[0.03] px-2 py-0.5 font-mono text-xs text-card-foreground"
+                    className="inline-flex items-center rounded-md border border-border bg-foreground/[0.03] px-2 py-0.5 font-mono text-xs text-card-foreground"
                   >
                     {p.fiscalSerial}
                   </span>
@@ -445,17 +490,20 @@ export function PrinterAssignmentDialog({
           </div>
 
           <p className="mt-2.5 text-sm text-muted">
-            {resolveAssignmentStepSubtitle(step, printerCount)}
+            {resolveAssignmentStepSubtitle(activeStep, printerCount)}
           </p>
 
           <nav
-            className="mt-3 flex gap-1"
+            className="mt-3.5 grid gap-1.5"
+            style={{
+              gridTemplateColumns: `repeat(${wizardSteps.length}, minmax(0, 1fr))`,
+            }}
             aria-label="Pasos de asignación"
           >
             {wizardSteps.map(({ step: wizardStep, label }) => {
               const Icon = STEP_ICONS[wizardStep];
-              const isActive = step === wizardStep;
-              const isDone = step > wizardStep;
+              const isActive = activeStep === wizardStep;
+              const isDone = activeStep > wizardStep;
               const canNavigate =
                 !saving && (wizardStep === 1 || hasValidDistributor);
               return (
@@ -465,7 +513,7 @@ export function PrinterAssignmentDialog({
                   disabled={!canNavigate}
                   onClick={() => goToStep(wizardStep)}
                   className={cn(
-                    "flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-center transition-colors",
+                    "flex min-w-0 items-center justify-center gap-2 rounded-lg px-3 py-2 text-center transition-colors",
                     "hover:bg-foreground/5 disabled:cursor-default disabled:opacity-50",
                     isActive && "bg-accent/10 text-accent",
                     isDone && !isActive && "text-card-foreground",
@@ -474,7 +522,12 @@ export function PrinterAssignmentDialog({
                   aria-current={isActive ? "step" : undefined}
                 >
                   <Icon className="size-4 shrink-0" aria-hidden />
-                  <span className="text-xs font-medium">{label}</span>
+                  <span className="truncate text-xs font-medium">{label}</span>
+                  {wizardStep === 3 && payments.length > 0 ? (
+                    <span className="inline-flex size-4.5 items-center justify-center rounded-full bg-accent text-[10px] font-semibold text-accent-foreground">
+                      {payments.length}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -486,7 +539,12 @@ export function PrinterAssignmentDialog({
           onSubmit={(event) => void handleSubmit(event)}
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6">
+          <div
+            className={cn(
+              "flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-5 sm:px-6",
+              activeStep === 1 && "h-[420px]",
+            )}
+          >
             {error || fieldError ? (
               <p
                 role="alert"
@@ -496,7 +554,7 @@ export function PrinterAssignmentDialog({
               </p>
             ) : null}
 
-            {step === 1 ? (
+            {activeStep === 1 ? (
               <div className="flex min-h-0 flex-1 flex-col">
                 <PrinterActionPickerPanel
                   label="Distribuidora"
@@ -515,8 +573,8 @@ export function PrinterAssignmentDialog({
                   noResultsMessage="Sin resultados"
                 />
               </div>
-            ) : (
-              <div className="space-y-4">
+            ) : activeStep === 2 ? (
+              <div className="space-y-5">
                 {ordersLoading ? (
                   <div className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs text-muted">
                     <Loader2 className="size-3.5 animate-spin" aria-hidden />
@@ -544,7 +602,7 @@ export function PrinterAssignmentDialog({
 
                 {orderMode === "existing" ? (
                   <div className="space-y-3">
-                    <div className="max-h-56 overflow-y-auto rounded-xl border border-border divide-y divide-border">
+                    <div className="max-h-60 divide-y divide-border overflow-y-auto rounded-xl border border-border">
                       {assignableOrders.map((order) => {
                         const isSelected = String(order.id) === selectedOrderId;
                         return (
@@ -573,7 +631,8 @@ export function PrinterAssignmentDialog({
                                 />
                               </div>
                               <p className="mt-0.5 text-xs text-muted">
-                                {formatDate(order.createdAt)} · {order.printerCount}{" "}
+                                {formatDate(order.createdAt)} ·{" "}
+                                {order.printerCount}{" "}
                                 {order.printerCount === 1
                                   ? "impresora"
                                   : "impresoras"}
@@ -591,7 +650,10 @@ export function PrinterAssignmentDialog({
                       <div className="rounded-xl border border-border bg-foreground/[0.02] px-3.5 py-2.5 text-xs text-muted">
                         {selectedExistingOrder.estadoCobro === "PAGADO" ? (
                           <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
-                            <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
+                            <CheckCircle2
+                              className="size-3.5 shrink-0"
+                              aria-hidden
+                            />
                             Esta orden ya está pagada al 100 %: las impresoras
                             quedarán en <strong>Asignada</strong>.
                           </span>
@@ -607,10 +669,10 @@ export function PrinterAssignmentDialog({
                     ) : null}
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-5">
                     <div
                       className={cn(
-                        "grid gap-2.5",
+                        "grid items-stretch gap-3",
                         availableConditions.length === 3
                           ? "sm:grid-cols-3"
                           : "sm:grid-cols-2",
@@ -637,20 +699,25 @@ export function PrinterAssignmentDialog({
                               setFieldError(null);
                             }}
                             className={cn(
-                              "flex flex-col items-start rounded-xl border p-3 text-left transition-all",
+                              "flex h-full flex-col justify-between rounded-xl border p-3.5 text-left transition-all",
                               active
                                 ? activeStyle
                                 : "border-border bg-background hover:bg-foreground/[0.03]",
                             )}
                           >
-                            <span className="text-sm font-semibold text-card-foreground">
-                              {card.title}
-                            </span>
-                            <span className="mt-1 text-xs leading-snug text-muted">
-                              {card.subtitle}
-                            </span>
-                            <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-border/70 bg-card/80 px-2 py-0.5 text-[11px] font-medium text-card-foreground">
-                              <Package className="size-3 text-muted" aria-hidden />
+                            <div>
+                              <span className="block text-sm font-semibold text-card-foreground">
+                                {card.title}
+                              </span>
+                              <span className="mt-1 block text-xs leading-relaxed text-muted">
+                                {card.subtitle}
+                              </span>
+                            </div>
+                            <span className="mt-3.5 inline-flex w-fit items-center gap-1.5 rounded-full border border-border/70 bg-card/85 px-2.5 py-0.5 text-[11px] font-medium text-card-foreground">
+                              <Package
+                                className="size-3 text-muted"
+                                aria-hidden
+                              />
                               {card.statusTag}
                             </span>
                           </button>
@@ -659,221 +726,191 @@ export function PrinterAssignmentDialog({
                     </div>
 
                     {!canManagePayments ? (
-                      <p className="rounded-lg border border-border bg-foreground/[0.02] px-3 py-2 text-xs text-muted">
+                      <p className="rounded-xl border border-border bg-foreground/[0.02] px-3.5 py-2.5 text-xs leading-relaxed text-muted">
                         Al crear una orden nueva desde Soporte, las impresoras
                         salen <strong>En consignación</strong> hasta que
                         Finanzas o Administración confirme el pago al 100 %. Si
                         Finanzas ya registró una orden pagada, usa{" "}
                         <strong>Sumar a orden existente</strong>.
                       </p>
-                    ) : null}
-
-                    {canManagePayments ? (
-                      <div>
-                        <button
-                          type="button"
-                          onClick={() => setShowOrderDetails((v) => !v)}
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-card-foreground"
-                        >
-                          {showOrderDetails ? (
-                            <ChevronUp className="size-3.5" aria-hidden />
-                          ) : (
-                            <ChevronDown className="size-3.5" aria-hidden />
-                          )}
-                          Número de orden y monto total (opcional)
-                        </button>
-                        {showOrderDetails ? (
-                          <div className="mt-2.5 grid gap-3 rounded-xl border border-border bg-foreground/[0.02] p-3 sm:grid-cols-2">
-                            <label className="block">
-                              <FieldLabel>Número de orden</FieldLabel>
-                              <input
-                                type="text"
-                                maxLength={30}
-                                value={numeroFactura}
-                                disabled={saving}
-                                onChange={(e) => setNumeroFactura(e.target.value)}
-                                placeholder="Opcional (ej. FAC-00123)"
-                                className={cn(formFieldInputClass, "font-mono")}
-                              />
-                            </label>
-                            <label className="block">
-                              <FieldLabel>Monto total</FieldLabel>
-                              <input
-                                type="number"
-                                min={0}
-                                step="0.01"
-                                inputMode="decimal"
-                                value={montoTotal}
-                                disabled={saving}
-                                onChange={(e) => setMontoTotal(e.target.value)}
-                                placeholder="Opcional (ej. 1200.00)"
-                                className={cn(formFieldInputClass, "font-mono")}
-                              />
-                            </label>
-                          </div>
-                        ) : null}
+                    ) : (
+                      <div className="grid gap-3.5 rounded-xl border border-border bg-foreground/[0.015] p-4 sm:grid-cols-2">
+                        <label className="block">
+                          <FieldLabel>Número de orden (opcional)</FieldLabel>
+                          <input
+                            type="text"
+                            maxLength={30}
+                            value={numeroFactura}
+                            disabled={saving}
+                            onChange={(e) => setNumeroFactura(e.target.value)}
+                            placeholder="Ej. FAC-00123"
+                            className={cn(formFieldInputClass, "font-mono")}
+                          />
+                        </label>
+                        <label className="block">
+                          <FieldLabel>Monto total (opcional)</FieldLabel>
+                          <input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            inputMode="decimal"
+                            value={montoTotal}
+                            disabled={saving}
+                            onChange={(e) => setMontoTotal(e.target.value)}
+                            placeholder="Ej. 1200.00"
+                            className={cn(formFieldInputClass, "font-mono")}
+                          />
+                        </label>
                       </div>
-                    ) : null}
+                    )}
                   </div>
                 )}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <PaymentReceiptScan
+                  compact
+                  disabled={saving}
+                  enableClipboardPaste={activeStep === 3}
+                  onExtracted={(data) => {
+                    setPayments((prev) => [
+                      ...prev,
+                      createInlinePaymentDraft({
+                        metodoBanco: data.metodoBanco ?? "ZELLE",
+                        monto: data.monto != null ? String(data.monto) : "",
+                        referencia: data.referencia ?? "",
+                        cuentaDestino: data.cuentaDestino ?? "",
+                        fechaPago: data.fechaPago ?? undefined,
+                      }),
+                    ]);
+                  }}
+                  onRequestManual={() => {
+                    setPayments((prev) => [
+                      ...prev,
+                      createInlinePaymentDraft(),
+                    ]);
+                  }}
+                />
 
-                {showPaymentsSection ? (
-                  <div className="space-y-3 border-t border-border pt-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-medium text-card-foreground">
-                          Pagos de la orden{" "}
-                          <span className="font-normal text-muted">
-                            (opcional)
-                          </span>
-                        </p>
-                        <p className="text-xs text-muted">
-                          Pega o sube comprobantes para extraer los datos con
-                          IA, o agrégalos después en Órdenes.
-                        </p>
+                {payments.length > 0 ? (
+                  <div className="space-y-2.5">
+                    {payments.map((item) => (
+                      <div
+                        key={item.key}
+                        className="grid gap-2 rounded-xl border border-border bg-background p-3 sm:grid-cols-[1.1fr_0.9fr_1.1fr_1fr_auto] sm:items-center"
+                      >
+                        <NativeSelect
+                          aria-label="Método o banco"
+                          value={item.metodoBanco}
+                          disabled={saving}
+                          onChange={(e) =>
+                            updatePaymentDraft(item.key, {
+                              metodoBanco: e.target
+                                .value as CommercialPaymentMethod,
+                            })
+                          }
+                        >
+                          {COMMERCIAL_PAYMENT_METHODS.map((method) => (
+                            <option key={method} value={method}>
+                              {COMMERCIAL_PAYMENT_METHOD_LABELS[method]}
+                            </option>
+                          ))}
+                        </NativeSelect>
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          inputMode="decimal"
+                          aria-label="Monto"
+                          value={item.monto}
+                          disabled={saving}
+                          onChange={(e) =>
+                            updatePaymentDraft(item.key, {
+                              monto: e.target.value,
+                            })
+                          }
+                          placeholder="Monto"
+                          className={cn(formFieldInputClass, "font-mono")}
+                        />
+                        <input
+                          type="text"
+                          maxLength={100}
+                          aria-label="Referencia"
+                          value={item.referencia}
+                          disabled={saving}
+                          onChange={(e) =>
+                            updatePaymentDraft(item.key, {
+                              referencia: e.target.value,
+                            })
+                          }
+                          placeholder="Referencia"
+                          className={cn(formFieldInputClass, "font-mono")}
+                        />
+                        <input
+                          type="date"
+                          aria-label="Fecha de pago"
+                          value={item.fechaPago}
+                          disabled={saving}
+                          onChange={(e) =>
+                            updatePaymentDraft(item.key, {
+                              fechaPago: e.target.value,
+                            })
+                          }
+                          className={formFieldInputClass}
+                        />
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => removePaymentDraft(item.key)}
+                          aria-label="Quitar pago"
+                          className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-50"
+                        >
+                          <Trash2 className="size-4" />
+                        </button>
                       </div>
-                    </div>
-
-                    <PaymentReceiptScan
-                      compact
-                      disabled={saving}
-                      onExtracted={(data) => {
-                        setPayments((prev) => [
-                          ...prev,
-                          createInlinePaymentDraft({
-                            metodoBanco: data.metodoBanco ?? "ZELLE",
-                            monto: data.monto != null ? String(data.monto) : "",
-                            referencia: data.referencia ?? "",
-                            cuentaDestino: data.cuentaDestino ?? "",
-                            fechaPago: data.fechaPago ?? undefined,
-                          }),
-                        ]);
-                      }}
-                      onRequestManual={() => {
-                        setPayments((prev) => [
-                          ...prev,
-                          createInlinePaymentDraft(),
-                        ]);
-                      }}
-                    />
-
-                    {payments.length > 0 ? (
-                      <div className="space-y-2">
-                        {payments.map((item) => (
-                          <div
-                            key={item.key}
-                            className="grid gap-2 rounded-xl border border-border bg-background p-2.5 sm:grid-cols-[1.1fr_0.9fr_1.1fr_1fr_auto] sm:items-center"
-                          >
-                            <NativeSelect
-                              aria-label="Método o banco"
-                              value={item.metodoBanco}
-                              disabled={saving}
-                              onChange={(e) =>
-                                updatePaymentDraft(item.key, {
-                                  metodoBanco: e.target
-                                    .value as CommercialPaymentMethod,
-                                })
-                              }
-                            >
-                              {COMMERCIAL_PAYMENT_METHODS.map((method) => (
-                                <option key={method} value={method}>
-                                  {COMMERCIAL_PAYMENT_METHOD_LABELS[method]}
-                                </option>
-                              ))}
-                            </NativeSelect>
-                            <input
-                              type="number"
-                              min={0}
-                              step="0.01"
-                              inputMode="decimal"
-                              aria-label="Monto"
-                              value={item.monto}
-                              disabled={saving}
-                              onChange={(e) =>
-                                updatePaymentDraft(item.key, {
-                                  monto: e.target.value,
-                                })
-                              }
-                              placeholder="Monto"
-                              className={cn(formFieldInputClass, "font-mono")}
-                            />
-                            <input
-                              type="text"
-                              maxLength={100}
-                              aria-label="Referencia"
-                              value={item.referencia}
-                              disabled={saving}
-                              onChange={(e) =>
-                                updatePaymentDraft(item.key, {
-                                  referencia: e.target.value,
-                                })
-                              }
-                              placeholder="Referencia"
-                              className={cn(formFieldInputClass, "font-mono")}
-                            />
-                            <input
-                              type="date"
-                              aria-label="Fecha de pago"
-                              value={item.fechaPago}
-                              disabled={saving}
-                              onChange={(e) =>
-                                updatePaymentDraft(item.key, {
-                                  fechaPago: e.target.value,
-                                })
-                              }
-                              className={formFieldInputClass}
-                            />
-                            <button
-                              type="button"
-                              disabled={saving}
-                              onClick={() => removePaymentDraft(item.key)}
-                              aria-label="Quitar pago"
-                              className="inline-flex size-9 items-center justify-center rounded-lg text-muted hover:bg-rose-500/10 hover:text-rose-600 disabled:opacity-50"
-                            >
-                              <Trash2 className="size-4" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
+                    ))}
                   </div>
-                ) : null}
+                ) : (
+                  <p className="rounded-xl border border-border bg-foreground/[0.015] px-4 py-3 text-center text-xs text-muted">
+                    Sin comprobantes cargados. Puedes asignar ahora y registrar
+                    los pagos después desde Órdenes.
+                  </p>
+                )}
               </div>
             )}
           </div>
 
-          <div className="shrink-0 border-t border-border px-4 py-3.5 sm:px-6">
-            <FormDialogFooterBar>
+          <div className="shrink-0 border-t border-border px-5 py-3.5 sm:px-6">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-xs text-muted">
+                Paso {activeStep} de {wizardSteps.length}
+              </span>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end [&_button]:w-full sm:[&_button]:w-auto">
                 <button
                   type="button"
-                  onClick={step === 1 ? onClose : () => goToStep(1)}
+                  onClick={handleBack}
                   disabled={saving}
                   className="inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-medium text-muted hover:bg-foreground/5 disabled:opacity-50"
                 >
-                  {step === 1 ? "Cancelar" : "Atrás"}
+                  {activeStep === 1 ? "Cancelar" : "Atrás"}
                 </button>
                 <button
                   type="submit"
                   form={formId}
-                  disabled={
-                    step === 1
-                      ? disabled ||
-                        !hasValidDistributor ||
-                        distributorOptions.length === 0
-                      : saving ||
-                        !hasValidDistributor ||
-                        (orderMode === "existing" && !selectedExistingOrder)
-                  }
+                  disabled={submitDisabled}
                   className="flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? (
                     <Loader2 className="size-4 animate-spin" aria-hidden />
                   ) : null}
-                  {resolveAssignmentSubmitLabel(step, printerCount)}
+                  {resolveAssignmentSubmitLabel(
+                    activeStep,
+                    lastStep,
+                    printerCount,
+                  )}
                 </button>
               </div>
-            </FormDialogFooterBar>
+            </div>
           </div>
         </form>
       </div>
