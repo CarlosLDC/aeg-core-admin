@@ -537,13 +537,9 @@ export function CompanyPrintersTable({
   async function handleAssignmentSubmit({
     distributorId,
     paid,
-    assignmentPayments,
   }: {
     distributorId: number;
     paid: boolean;
-    assignmentPayments?: Parameters<
-      typeof printerToAssignmentRequest
-    >[3];
   }) {
     if (!assignmentPrinter || !canAssignInitialized) {
       toast.error(CATALOG_MODIFY_FORBIDDEN_MESSAGE);
@@ -562,7 +558,6 @@ export function CompanyPrintersTable({
         assignmentPrinter,
         distributorId,
         paid,
-        assignmentPayments,
       );
       await updatePrinter(assignmentPrinter.id, body);
       toast.success(

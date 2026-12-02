@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Cpu, Layers, Loader2, Plus } from "lucide-react";
-import { CommercialInvoiceCollectionStatusBadge } from "@/components/commercial-invoices/commercial-invoice-badges";
 import { PrinterBatchFormDialog, type PrinterBatchSubmitPayload } from "@/components/printers/printer-batch-form-dialog";
 import { PrinterAssignmentDialog } from "@/components/printers/printer-assignment-dialog";
 import { PrinterCreateWizardDialog } from "@/components/printers/printer-create-wizard-dialog";
@@ -95,7 +94,6 @@ import {
 } from "@/lib/printer-form";
 import {
   COMMERCIAL_INVOICE_COLLECTION_STATUS_LABELS,
-  formatCommercialInvoiceTitle,
 } from "@/lib/commercial-invoice-form";
 import { formatDate } from "@/lib/datetime-form";
 import { useTableSearch } from "@/hooks/use-table-search";
@@ -769,11 +767,9 @@ export function PrintersManager() {
   async function handleAssignmentSubmit({
     distributorId,
     paid,
-    assignmentPayments,
   }: {
     distributorId: number;
     paid: boolean;
-    assignmentPayments?: Parameters<typeof printerToAssignmentRequest>[3];
   }) {
     if (!assignmentPrinter || !canAssignInitialized) {
       toast.error(CATALOG_MODIFY_FORBIDDEN_MESSAGE);
@@ -792,7 +788,6 @@ export function PrintersManager() {
         assignmentPrinter,
         distributorId,
         paid,
-        assignmentPayments,
       );
       await updatePrinter(assignmentPrinter.id, body);
       toast.success(
@@ -1263,32 +1258,22 @@ export function PrintersManager() {
                     </td>
                     {!isDistributor ? (
                       <td className="max-w-[200px] px-5 py-3.5">
-                        {printer.facturaComercialId != null ? (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <TruncatedText
-                              href={
-                                user
-                                  ? hrefForCommercialInvoice(
-                                      printer.facturaComercialId,
-                                      user.role,
-                                    )
-                                  : undefined
-                              }
-                              mono
-                              maxClassName="max-w-[110px]"
-                              className="text-xs font-medium text-card-foreground"
-                            >
-                              {formatCommercialInvoiceTitle({
-                                id: printer.facturaComercialId,
-                                numeroFactura: printer.facturaComercialNumero,
-                              })}
-                            </TruncatedText>
-                            {printer.facturaComercialEstadoCobro ? (
-                              <CommercialInvoiceCollectionStatusBadge
-                                status={printer.facturaComercialEstadoCobro}
-                              />
-                            ) : null}
-                          </div>
+                        {printer.facturaComercialNumero?.trim() ? (
+                          <TruncatedText
+                            href={
+                              printer.facturaComercialId != null && user
+                                ? hrefForCommercialInvoice(
+                                    printer.facturaComercialId,
+                                    user.role,
+                                  )
+                                : undefined
+                            }
+                            mono
+                            maxClassName="max-w-[140px]"
+                            className="text-xs font-medium text-card-foreground"
+                          >
+                            {printer.facturaComercialNumero.trim()}
+                          </TruncatedText>
                         ) : (
                           <span className="text-muted">—</span>
                         )}

@@ -4,14 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Ban, BookOpen, Cpu, ExternalLink, ShieldCheck, Wrench } from "lucide-react";
-import { CommercialInvoiceCollectionStatusBadge } from "@/components/commercial-invoices/commercial-invoice-badges";
 import { PrinterAssignmentDialog } from "@/components/printers/printer-assignment-dialog";
 import { PrinterCreateWizardDialog } from "@/components/printers/printer-create-wizard-dialog";
 import { PrinterCreditPaymentsSection } from "@/components/printers/printer-credit-payments-section";
 import { PrinterDispositionDialog } from "@/components/printers/printer-disposition-dialog";
 import { PrinterAuthorizeEnajenacionDialog } from "@/components/printers/printer-authorize-enajenacion-dialog";
 import { resolvePrinterDistributorCompanyId } from "@/lib/printer-authorize-enajenacion";
-import { TruncatedText } from "@/components/ui/truncated-text";
 import { PrinterDecommissionDialog } from "@/components/printers/printer-decommission-dialog";
 import { PrinterDeleteBlockedDialog } from "@/components/printers/printer-delete-blocked-dialog";
 import { PrinterSealsDialog } from "@/components/printers/printer-seals-dialog";
@@ -646,42 +644,12 @@ export function PrinterView() {
               }
             />
             <DetailField
-              label="Orden"
-              value={
-                printer.facturaComercialId != null &&
-                printer.facturaComercialEstadoCobro ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <TruncatedText
-                      href={
-                        user
-                          ? hrefForCommercialInvoice(
-                              printer.facturaComercialId,
-                              user.role,
-                            )
-                          : undefined
-                      }
-                      mono
-                      maxClassName="max-w-full"
-                      className="text-card-foreground"
-                    >
-                      {printer.facturaComercialNumero?.trim()
-                        ? printer.facturaComercialNumero
-                        : "Sin número"}
-                    </TruncatedText>
-                    <CommercialInvoiceCollectionStatusBadge
-                      status={printer.facturaComercialEstadoCobro}
-                    />
-                  </div>
-                ) : printer.facturaComercialNumero?.trim() ? (
-                  printer.facturaComercialNumero
-                ) : printer.facturaComercialId != null ? (
-                  "Sin número"
-                ) : (
-                  "Sin orden"
-                )
-              }
-              mono={printer.facturaComercialId != null}
+              label="Factura"
+              value={printer.facturaComercialNumero?.trim() || "—"}
+              mono={Boolean(printer.facturaComercialNumero?.trim())}
               href={
+                printer.facturaComercialNumero?.trim() &&
+                printer.facturaComercialId != null &&
                 user
                   ? hrefForCommercialInvoice(
                       printer.facturaComercialId,
@@ -893,13 +861,9 @@ export function PrinterView() {
   async function handleAssignmentSubmit({
     distributorId,
     paid,
-    assignmentPayments,
   }: {
     distributorId: number;
     paid: boolean;
-    assignmentPayments?: Parameters<
-      typeof printerToAssignmentRequest
-    >[3];
   }) {
     if (!printer || !canAssignInitialized) {
       toast.error(CATALOG_MODIFY_FORBIDDEN_MESSAGE);
@@ -918,7 +882,6 @@ export function PrinterView() {
         printer,
         distributorId,
         paid,
-        assignmentPayments,
       );
       const updated = await updatePrinter(printer.id, body);
       setPrinter(updated);

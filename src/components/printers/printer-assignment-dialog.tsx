@@ -1,8 +1,7 @@
 "use client";
 
-import { FormEvent, useMemo, useRef, useState } from "react";
-import { Banknote, Building2, Info, ReceiptText } from "lucide-react";
-import { AssignmentPaymentsSection } from "@/components/printers/assignment-payments-section";
+import { FormEvent, useMemo, useState } from "react";
+import { Banknote, Building2 } from "lucide-react";
 import type { SelectOption } from "@/components/printers/printer-form-dialog";
 import { PrinterActionDialogShell } from "@/components/printers/printer-action-dialog-shell";
 import { PrinterActionPickerPanel } from "@/components/printers/printer-action-picker-panel";
@@ -10,20 +9,11 @@ import { PrinterStatusTransition } from "@/components/printers/printer-status-tr
 import { BooleanToggle } from "@/components/ui/boolean-toggle";
 import { FieldLabel } from "@/components/ui/field-label";
 import { matchesSearch } from "@/components/ui/searchable-select";
-import { useAuth } from "@/context/auth-provider";
 import { useConfirm } from "@/context/confirm-provider";
-import { formatMoney } from "@/lib/datetime-form";
-import { can } from "@/lib/permissions/can";
 import {
-  assignmentOutcomeHint,
-  assignmentPaymentsToRequest,
-  buildAssignmentCloseConfirmMessage,
   getAssignmentWizardSteps,
   resolveAssignmentStepSubtitle,
   resolveAssignmentSubmitLabel,
-  sumAssignmentPaymentAmounts,
-  type AssignmentPaymentDraft,
-  type AssignmentPaymentPayload,
   type AssignmentWizardStep,
 } from "@/lib/printer-assignment-wizard";
 import { printerPaidLabel } from "@/lib/printer-form";
@@ -39,17 +29,12 @@ type PrinterAssignmentDialogProps = {
   lockDistributor: boolean;
   defaultDistributorId?: number | null;
   onClose: () => void;
-  onSubmit: (payload: {
-    distributorId: number;
-    paid: boolean;
-    assignmentPayments?: AssignmentPaymentPayload[];
-  }) => void;
+  onSubmit: (payload: { distributorId: number; paid: boolean }) => void;
 };
 
 const STEP_ICONS = {
   1: Building2,
   2: Banknote,
-  3: ReceiptText,
 } as const;
 
 function resolveDefaultDistributorId(
@@ -77,9 +62,7 @@ export function PrinterAssignmentDialog({
   onClose,
   onSubmit,
 }: PrinterAssignmentDialogProps) {
-  const { user } = useAuth();
   const confirm = useConfirm();
-  const closingConfirmRef = useRef(false);
 
   const [step, setStep] = useState<AssignmentWizardStep>(1);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -88,16 +71,10 @@ export function PrinterAssignmentDialog({
   );
   const [distributorQuery, setDistributorQuery] = useState("");
   const [paidOverride, setPaidOverride] = useState<boolean | null>(null);
-  const [payments, setPayments] = useState<AssignmentPaymentDraft[]>([]);
   const paid = paidOverride ?? printer.paid;
-  const outcomeHint = assignmentOutcomeHint(paid, payments.length);
 
   const selfAssign =
     lockDistributor && defaultDistributorId != null && defaultDistributorId > 0;
-  const canCreatePayments = user
-    ? can(user.role, "commercialPayments", "create")
-    : false;
-  const showPayments = !selfAssign && canCreatePayments;
 
   const defaultDistributorSelection = useMemo(
     () =>
@@ -134,40 +111,16 @@ export function PrinterAssignmentDialog({
   }, [distributorOptions, distributorQuery]);
 
   const disabled = saving || catalogLoading;
-  const wizardSteps = useMemo(
-    () => getAssignmentWizardSteps(showPayments),
-    [showPayments],
-  );
+  const wizardSteps = useMemo(() => getAssignmentWizardSteps(), []);
 
   function goToStep(target: AssignmentWizardStep) {
     if (saving) return;
-    if (!showPayments && target === 3) return;
     if (target > 1 && !hasValidDistributor) {
       setFieldError("Selecciona una distribuidora válida.");
       return;
     }
     setFieldError(null);
     setStep(target);
-  }
-
-  async function handleClose() {
-    if (saving || closingConfirmRef.current) return;
-    if (payments.length > 0) {
-      closingConfirmRef.current = true;
-      try {
-        const discard = await confirm({
-          title: "¿Descartar pagos y cerrar?",
-          message: buildAssignmentCloseConfirmMessage(payments.length),
-          confirmLabel: "Cerrar y descartar",
-          cancelLabel: "Seguir aquí",
-          destructive: true,
-        });
-        if (!discard) return;
-      } finally {
-        closingConfirmRef.current = false;
-      }
-    }
-    onClose();
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -183,12 +136,6 @@ export function PrinterAssignmentDialog({
       return;
     }
 
-    if (!selfAssign && step === 2 && showPayments) {
-      setFieldError(null);
-      setStep(3);
-      return;
-    }
-
     if (!hasValidDistributor) {
       setFieldError("Selecciona una distribuidora válida.");
       if (!selfAssign) setStep(1);
@@ -196,18 +143,7 @@ export function PrinterAssignmentDialog({
     }
 
     const nextPaid = selfAssign ? printer.paid : paid;
-    let assignmentPayments: AssignmentPaymentPayload[] | undefined;
-    if (showPayments) {
-      const parsed = assignmentPaymentsToRequest(payments);
-      if (typeof parsed === "string") {
-        setFieldError(parsed);
-        return;
-      }
-      assignmentPayments = parsed;
-    }
     setFieldError(null);
-
-    const { total, countWithAmount } = sumAssignmentPaymentAmounts(payments);
 
     const accepted = await confirm({
       title: "Confirmar asignación",
@@ -219,7 +155,7 @@ export function PrinterAssignmentDialog({
               {printer.fiscalSerial}
             </span>
             {selfAssign ? (
-              <> a tu cartera</>
+              <> a tu cartera.</>
             ) : selectedDistributorLabel ? (
               <>
                 {" "}
@@ -227,9 +163,11 @@ export function PrinterAssignmentDialog({
                 <strong className="text-card-foreground">
                   {selectedDistributorLabel}
                 </strong>
+                .
               </>
-            ) : null}
-            . Se creará una orden sin número ni monto.
+            ) : (
+              "."
+            )}
           </p>
           {!selfAssign ? (
             <p className="mt-3 text-sm text-muted">
@@ -237,11 +175,6 @@ export function PrinterAssignmentDialog({
               <span className="font-medium text-card-foreground">
                 {printerPaidLabel(nextPaid)}
               </span>
-              {assignmentPayments && assignmentPayments.length > 0
-                ? ` · ${assignmentPayments.length} pago${assignmentPayments.length === 1 ? "" : "s"}${
-                    countWithAmount > 0 ? ` (${formatMoney(total)})` : ""
-                  }`
-                : null}
             </p>
           ) : null}
           <PrinterStatusTransition
@@ -258,7 +191,6 @@ export function PrinterAssignmentDialog({
     onSubmit({
       distributorId: parsedDistributorId,
       paid: nextPaid,
-      assignmentPayments,
     });
   }
 
@@ -277,15 +209,11 @@ export function PrinterAssignmentDialog({
         submitLoading={saving}
       >
         <p className="text-sm text-muted">
-          La impresora quedará asignada a tu cartera. Se creará una orden sin
-          número ni monto.
+          La impresora quedará asignada a tu cartera.
         </p>
       </PrinterActionDialogShell>
     );
   }
-
-  const prevStep: AssignmentWizardStep | null =
-    step === 3 ? 2 : step === 2 ? 1 : null;
 
   return (
     <PrinterActionDialogShell
@@ -295,14 +223,10 @@ export function PrinterAssignmentDialog({
       size="xl"
       saving={saving}
       error={error}
-      onClose={() => void handleClose()}
-      cancelLabel={prevStep == null ? "Cancelar" : "Atrás"}
-      onCancel={
-        prevStep == null
-          ? () => void handleClose()
-          : () => goToStep(prevStep)
-      }
-      submitLabel={resolveAssignmentSubmitLabel(step, showPayments)}
+      onClose={onClose}
+      cancelLabel={step === 1 ? "Cancelar" : "Atrás"}
+      onCancel={step === 1 ? onClose : () => goToStep(1)}
+      submitLabel={resolveAssignmentSubmitLabel(step)}
       onSubmit={(event) => void handleSubmit(event)}
       submitDisabled={
         step === 1
@@ -321,10 +245,6 @@ export function PrinterAssignmentDialog({
           const isActive = step === wizardStep;
           const isDone = step > wizardStep;
           const canNavigate = !saving && (wizardStep === 1 || hasValidDistributor);
-          const tabLabel =
-            wizardStep === 3 && payments.length > 0
-              ? `${label} (${payments.length})`
-              : label;
           return (
             <button
               key={wizardStep}
@@ -342,7 +262,7 @@ export function PrinterAssignmentDialog({
             >
               <Icon className="size-4 shrink-0" aria-hidden />
               <span className="text-[11px] font-medium leading-tight sm:text-xs">
-                {tabLabel}
+                {label}
               </span>
             </button>
           );
@@ -373,7 +293,7 @@ export function PrinterAssignmentDialog({
             </p>
           ) : null}
         </div>
-      ) : step === 2 ? (
+      ) : (
         <div
           className="min-h-0 flex-1 space-y-3.5 overflow-y-auto pr-0.5 sm:space-y-4"
           style={{ touchAction: "pan-y" }}
@@ -393,60 +313,12 @@ export function PrinterAssignmentDialog({
                 ariaLabel="Estado de pago de la impresora"
               />
             </div>
-            {outcomeHint ? (
-              <div
-                role="status"
-                className="flex items-start gap-2.5 rounded-lg border border-sky-500/20 bg-sky-500/10 px-3 py-2.5 text-sm leading-relaxed text-sky-800 dark:text-sky-200"
-              >
-                <Info
-                  className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400"
-                  aria-hidden
-                />
-                <span>{outcomeHint}</span>
-              </div>
-            ) : null}
           </fieldset>
 
-          {showPayments && payments.length > 0 ? (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-foreground/[0.02] px-3.5 py-3 sm:px-4">
-              <p className="text-xs text-muted">
-                Has añadido{" "}
-                <strong className="text-card-foreground">
-                  {payments.length} pago{payments.length === 1 ? "" : "s"}
-                </strong>{" "}
-                en la pestaña de pagos.
-              </p>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => goToStep(3)}
-                className="inline-flex min-h-9 shrink-0 items-center rounded-lg px-3 py-1.5 text-xs font-medium text-accent hover:bg-accent/10 disabled:opacity-50"
-              >
-                Ver pagos
-              </button>
-            </div>
-          ) : null}
-
           {fieldError ? (
-            <p className="text-sm text-rose-600 dark:text-rose-400">{fieldError}</p>
-          ) : null}
-        </div>
-      ) : (
-        <div
-          className="min-h-0 flex-1 space-y-3.5 overflow-y-auto pr-0.5 sm:space-y-4"
-          style={{ touchAction: "pan-y" }}
-        >
-          <AssignmentPaymentsSection
-            payments={payments}
-            disabled={saving}
-            onChange={(next) => {
-              setPayments(next);
-              setFieldError(null);
-            }}
-          />
-
-          {fieldError ? (
-            <p className="text-sm text-rose-600 dark:text-rose-400">{fieldError}</p>
+            <p className="text-sm text-rose-600 dark:text-rose-400">
+              {fieldError}
+            </p>
           ) : null}
         </div>
       )}
