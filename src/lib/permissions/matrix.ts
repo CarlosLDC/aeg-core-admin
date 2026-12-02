@@ -3,7 +3,8 @@ import type { Role } from "@/types/user";
 
 const ADMIN_ONLY = ["ADMIN"] as const;
 const DISTRIBUTOR_PANEL = ["ADMIN", "DISTRIBUTOR"] as const;
-const FINANCE_READ_PANEL = ["ADMIN", "DISTRIBUTOR", "FINANCE"] as const;
+const SUPPORT_ORG_WRITE = ["ADMIN", "DISTRIBUTOR", "SUPPORT"] as const;
+const FINANCE_READ_PANEL = ["ADMIN", "DISTRIBUTOR", "FINANCE", "SUPPORT"] as const;
 const SEAL_WRITE = ["ADMIN", "DISTRIBUTOR"] as const;
 const ANNUAL_INSPECTION_WRITE = [
   "ADMIN",
@@ -19,6 +20,7 @@ const TOOLS_READ = [
   "TECHNICIAN",
   "SERVICE_CENTER",
   "SENIAT",
+  "SUPPORT",
 ] as const;
 
 /** Fuente única de verdad — mantener en sync con docs/permissions-matrix.md */
@@ -28,14 +30,14 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
   },
   companies: {
     read: FINANCE_READ_PANEL,
-    create: DISTRIBUTOR_PANEL,
-    update: DISTRIBUTOR_PANEL,
+    create: SUPPORT_ORG_WRITE,
+    update: SUPPORT_ORG_WRITE,
     delete: ADMIN_ONLY,
   },
   branches: {
     read: FINANCE_READ_PANEL,
-    create: DISTRIBUTOR_PANEL,
-    update: DISTRIBUTOR_PANEL,
+    create: SUPPORT_ORG_WRITE,
+    update: SUPPORT_ORG_WRITE,
     delete: ADMIN_ONLY,
   },
   printers: {
@@ -102,15 +104,15 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
     create: ADMIN_ONLY,
   },
   seniatExtract: {
-    read: DISTRIBUTOR_PANEL,
-    create: DISTRIBUTOR_PANEL,
+    read: SUPPORT_ORG_WRITE,
+    create: SUPPORT_ORG_WRITE,
   },
   uploads: {
     read: DISTRIBUTOR_PANEL,
     create: DISTRIBUTOR_PANEL,
   },
   software: {
-    read: DISTRIBUTOR_PANEL,
+    read: SUPPORT_ORG_WRITE,
     create: ADMIN_ONLY,
     update: ADMIN_ONLY,
     delete: ADMIN_ONLY,

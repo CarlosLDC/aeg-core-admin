@@ -116,6 +116,7 @@ export const USER_ROLE_TOGGLE_TONE: Record<Role, ToggleTone> = {
   SERVICE_CENTER: "amber",
   SENIAT: "slate",
   FINANCE: "amber",
+  SUPPORT: "indigo",
 };
 
 export const PRINTER_PAID_TOGGLE_TONE = {

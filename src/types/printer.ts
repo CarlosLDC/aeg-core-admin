@@ -105,12 +105,47 @@ export type PrinterRequest = {
   creditPaymentCount?: number | null;
   boxId?: number | null;
   facturaComercialId?: number | null;
-  assignmentPayments?: {
-    metodoBanco: string;
-    referencia?: string | null;
-    monto?: number | null;
-    cuentaDestino?: string | null;
-    fechaPago?: string | null;
-    notas?: string | null;
-  }[];
+  assignmentPayments?: AssignmentPaymentPayload[];
+};
+
+export type PrinterBatchAssignCondition = "PAID" | "PENDING" | "CONSIGNMENT";
+
+export type AssignmentPaymentPayload = {
+  metodoBanco: string;
+  referencia?: string | null;
+  monto?: number | null;
+  cuentaDestino?: string | null;
+  fechaPago?: string | null;
+  notas?: string | null;
+};
+
+export type PrinterBatchAssignRequest = {
+  printerIds: number[];
+  distributorId: number;
+  existingOrderId?: number | null;
+  condition?: PrinterBatchAssignCondition | null;
+  numeroFactura?: string | null;
+  montoTotal?: number | null;
+  payments?: AssignmentPaymentPayload[];
+};
+
+export type PrinterBatchAssignResponse = {
+  orderId: number;
+  orderNumber: string | null;
+  orderModality: CommercialInvoiceModality;
+  orderCollectionStatus: CommercialInvoiceCollectionStatus;
+  createdNewOrder: boolean;
+  assignedCount: number;
+  paymentsCreated: number;
+  printers: PrinterResponse[];
+};
+
+export type AssignableOrderOptionResponse = {
+  id: number;
+  numeroFactura: string | null;
+  empresaId: number;
+  modalidad: CommercialInvoiceModality;
+  estadoCobro: CommercialInvoiceCollectionStatus;
+  printerCount: number;
+  createdAt: string;
 };

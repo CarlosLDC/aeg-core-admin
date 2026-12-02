@@ -59,10 +59,12 @@ import {
 import { canDecommissionStatus } from "@/lib/decommission";
 import type { DecommissionRequest } from "@/types/decommission";
 import {
+  canAssignPrinters,
   canAssignPrinterSoftware,
   canCreateSealRecord,
   canDisposePrinterRecord,
   canDeletePrinterRecord,
+  canManageAssignmentPayments,
   canModifyPrinterRecord,
   canModifySealRecord,
   CATALOG_MODIFY_FORBIDDEN_MESSAGE,
@@ -108,6 +110,7 @@ import {
   missingPrinterModelIds,
 } from "@/lib/printer-models-catalog";
 import {
+  assignPrintersBatch,
   deletePrinter,
   fetchPrinterById,
   getPrintersErrorMessage,
@@ -134,7 +137,10 @@ import type { SoftwareModificationRequestDetailResponse } from "@/types/software
 import type { BranchResponse } from "@/types/branch";
 import type { ClientResponse, DistributorResponse } from "@/types/branch-role";
 import type { CompanyResponse } from "@/types/company";
-import type { PrinterResponse } from "@/types/printer";
+import type {
+  PrinterBatchAssignRequest,
+  PrinterResponse,
+} from "@/types/printer";
 import type { PrinterModelResponse } from "@/types/printer-model";
 import type { SealResponse } from "@/types/seal";
 import { isDistributorPanelRole } from "@/types/user";
@@ -149,10 +155,12 @@ export function PrinterView() {
   const canModify = user ? canModifyPrinterRecord(user.role) : false;
   const canDelete = user ? canDeletePrinterRecord(user.role) : false;
   const isAdmin = user?.role === "ADMIN";
+  const isSupport = user?.role === "SUPPORT";
   const isDistributor = isDistributorPanelRole(user?.role);
-  const showSoftware = isAdmin || isDistributor;
+  const showSoftware = isAdmin || isDistributor || isSupport;
   const canAssignSoftware = user ? canAssignPrinterSoftware(user.role) : false;
-  const canAssignInitialized = isAdmin && canModify;
+  const canAssignInitialized = user ? canAssignPrinters(user.role) : false;
+  const canManagePayments = user ? canManageAssignmentPayments(user.role) : false;
   const canDispose = user ? canDisposePrinterRecord(user.role) : false;
   const canManageSeals = isAdmin;
   const canReadCommercialInvoices = user
@@ -858,13 +866,7 @@ export function PrinterView() {
     load,
   ]);
 
-  async function handleAssignmentSubmit({
-    distributorId,
-    paid,
-  }: {
-    distributorId: number;
-    paid: boolean;
-  }) {
+  async function handleAssignmentSubmit(payload: PrinterBatchAssignRequest) {
     if (!printer || !canAssignInitialized) {
       toast.error(CATALOG_MODIFY_FORBIDDEN_MESSAGE);
       return;
@@ -878,16 +880,20 @@ export function PrinterView() {
     setAssignmentError(null);
 
     try {
-      const body = printerToAssignmentRequest(
-        printer,
-        distributorId,
-        paid,
+      const result = await assignPrintersBatch(payload);
+      const updated = result.printers[0];
+      if (updated) {
+        setPrinter(updated);
+      }
+      const orderLabel = result.orderNumber?.trim()
+        ? `Orden ${result.orderNumber.trim()}`
+        : `Orden #${result.orderId}`;
+      toast.success(
+        `Impresora ${printer.fiscalSerial} asignada en ${orderLabel}.`,
+        {
+          href: updated ? printerPath(updated.id) : undefined,
+        },
       );
-      const updated = await updatePrinter(printer.id, body);
-      setPrinter(updated);
-      toast.success(`Impresora ${printer.fiscalSerial} asignada correctamente.`, {
-        href: printerPath(updated.id),
-      });
       setAssignmentOpen(false);
     } catch (err) {
       const message = getPrintersErrorMessage(err);
@@ -1268,12 +1274,12 @@ export function PrinterView() {
       {printer && assignmentOpen ? (
         <PrinterAssignmentDialog
           key={printer.id}
-          printer={printer}
+          printers={[printer]}
           saving={assignmentSaving}
           error={assignmentError}
           distributorOptions={distributorOptions}
           catalogLoading={catalogLoading}
-          lockDistributor={lockDistributor}
+          canManagePayments={canManagePayments}
           defaultDistributorId={distributorId}
           onClose={() => {
             if (!assignmentSaving) setAssignmentOpen(false);

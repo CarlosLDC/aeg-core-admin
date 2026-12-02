@@ -57,13 +57,19 @@ export type UserFormValues = {
   enabled: boolean;
 };
 
-type UserRoleCategory = "ADMIN" | "OPERATIONAL" | "FINANCE" | "SENIAT";
+type UserRoleCategory =
+  | "ADMIN"
+  | "OPERATIONAL"
+  | "FINANCE"
+  | "SUPPORT"
+  | "SENIAT";
 type OperationalAssignment = "DISTRIBUTOR" | "TECHNICIAN";
 
 const USER_FORM_ROLE_CATEGORIES: UserRoleCategory[] = [
   "OPERATIONAL",
   "ADMIN",
   "FINANCE",
+  "SUPPORT",
   "SENIAT",
 ];
 
@@ -71,6 +77,7 @@ const USER_ROLE_CATEGORY_LABELS: Record<UserRoleCategory, string> = {
   OPERATIONAL: OPERATIONAL_ROLE_LABEL,
   ADMIN: ROLE_LABELS.ADMIN,
   FINANCE: ROLE_LABELS.FINANCE,
+  SUPPORT: ROLE_LABELS.SUPPORT,
   SENIAT: ROLE_LABELS.SENIAT,
 };
 
@@ -78,6 +85,7 @@ const USER_ROLE_CATEGORY_COMPACT_LABELS: Record<UserRoleCategory, string> = {
   OPERATIONAL: OPERATIONAL_ROLE_COMPACT_LABEL,
   ADMIN: "Admin",
   FINANCE: "Finanzas",
+  SUPPORT: "Soporte",
   SENIAT: "SENIAT",
 };
 
@@ -85,6 +93,7 @@ const USER_ROLE_CATEGORY_TONE: Record<UserRoleCategory, ToggleTone> = {
   OPERATIONAL: "teal",
   ADMIN: USER_ROLE_TOGGLE_TONE.ADMIN,
   FINANCE: USER_ROLE_TOGGLE_TONE.FINANCE,
+  SUPPORT: USER_ROLE_TOGGLE_TONE.SUPPORT,
   SENIAT: USER_ROLE_TOGGLE_TONE.SENIAT,
 };
 
@@ -92,6 +101,7 @@ const USER_ROLE_CATEGORY_DESCRIPTION: Record<UserRoleCategory, string> = {
   OPERATIONAL: OPERATIONAL_ROLE_DESCRIPTION,
   ADMIN: ROLE_DESCRIPTIONS.ADMIN,
   FINANCE: ROLE_DESCRIPTIONS.FINANCE,
+  SUPPORT: ROLE_DESCRIPTIONS.SUPPORT,
   SENIAT: ROLE_DESCRIPTIONS.SENIAT,
 };
 
@@ -139,7 +149,14 @@ const STEP_ICONS = {
 const LAST_WIZARD_STEP: WizardStep = 2;
 
 function roleCategory(role: Role): UserRoleCategory {
-  if (role === "ADMIN" || role === "SENIAT" || role === "FINANCE") return role;
+  if (
+    role === "ADMIN" ||
+    role === "SENIAT" ||
+    role === "FINANCE" ||
+    role === "SUPPORT"
+  ) {
+    return role;
+  }
   return "OPERATIONAL";
 }
 
@@ -232,7 +249,11 @@ export function UserFormDialog({
           branchId: "",
         };
       }
-      if (category === "SENIAT" || category === "FINANCE") {
+      if (
+        category === "SENIAT" ||
+        category === "FINANCE" ||
+        category === "SUPPORT"
+      ) {
         return {
           ...f,
           role: category,
@@ -595,8 +616,10 @@ export function UserFormDialog({
       ) : (
         <p className="rounded-lg border border-border bg-foreground/[0.02] px-3 py-3 text-sm text-muted">
           {form.role === "FINANCE"
-            ? "El rol Finanzas no requiere vinculación a distribuidora ni sucursal. Su acceso se limita a órdenes y pagos."
-            : "El rol SENIAT no requiere vinculación a distribuidora ni sucursal."}
+            ? "El rol Finanzas no requiere vinculación a distribuidora ni sucursal. Gestiona órdenes, pagos y asignaciones comerciales."
+            : form.role === "SUPPORT"
+              ? "El rol Soporte no requiere vinculación a distribuidora ni sucursal. Tiene alcance operativo global para asignación, clientes, enajenación y Tools."
+              : "El rol SENIAT no requiere vinculación a distribuidora ni sucursal."}
         </p>
       )}
     </div>

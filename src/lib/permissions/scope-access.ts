@@ -15,7 +15,7 @@ export function isCompanyInScope(
   companyId: number,
   role: Role,
 ): boolean {
-  if (role === "ADMIN" || role === "FINANCE") return true;
+  if (role === "ADMIN" || role === "FINANCE" || role === "SUPPORT") return true;
   return scope?.companyIds.has(companyId) ?? false;
 }
 
@@ -24,7 +24,7 @@ export function isBranchInScope(
   branchId: number,
   role: Role,
 ): boolean {
-  if (role === "ADMIN" || role === "FINANCE") return true;
+  if (role === "ADMIN" || role === "FINANCE" || role === "SUPPORT") return true;
   if (!scope) return false;
   return scope.branches.some((b) => b.id === branchId);
 }
@@ -54,7 +54,7 @@ export function assertPrinterInScope(
   distributorId: number | null,
 ): boolean {
   if (!printer) return false;
-  if (role === "ADMIN" || role === "FINANCE") return true;
+  if (role === "ADMIN" || role === "FINANCE" || role === "SUPPORT") return true;
   if (isDistributorPanelRole(role)) {
     if (distributorId == null) return false;
     return printer.distributorId === distributorId;

@@ -20,20 +20,30 @@ export type CompanyScope = {
 };
 
 export function canBrowseOtherCompanies(role: Role): boolean {
-  return role === "ADMIN" || role === "FINANCE" || isDistributorPanelRole(role);
+  return (
+    role === "ADMIN" ||
+    role === "FINANCE" ||
+    role === "SUPPORT" ||
+    isDistributorPanelRole(role)
+  );
 }
 
 /** PUT/DELETE en empresas — solo ADMIN (POST permitido a cualquier autenticado). */
 export { canModifyCatalogRecord as canManageCompanies } from "@/lib/api-permissions";
 
 /**
- * ADMIN, FINANCE y DISTRIBUTOR: el backend filtra companies/branches en cada GET.
+ * ADMIN, FINANCE, SUPPORT y DISTRIBUTOR: el backend filtra companies/branches en cada GET.
  * Otros roles: solo la empresa de su sucursal (por si el API no filtra).
  */
 export function buildCompanyScope(input: CompanyScopeInput): CompanyScope {
   const { role, branchId, distributorId, companies, branches } = input;
 
-  if (role === "ADMIN" || role === "FINANCE" || isDistributorPanelRole(role)) {
+  if (
+    role === "ADMIN" ||
+    role === "FINANCE" ||
+    role === "SUPPORT" ||
+    isDistributorPanelRole(role)
+  ) {
     const companyIds = new Set(companies.map((c) => c.id));
     return {
       role,

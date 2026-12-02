@@ -20,6 +20,7 @@ export function canAccessPanel(role: Role): boolean {
 export function userPortalAccessLabel(role: Role): string {
   if (role === "SENIAT") return "Solo libro fiscal";
   if (role === "FINANCE") return "Panel comercial (cobranza, órdenes y pagos)";
+  if (role === "SUPPORT") return "Panel operativo (asignación, enajenación y Tools)";
   if (isServiceCenterStaffRole(role)) {
     return "Solo libro fiscal (operaciones de campo)";
   }
@@ -36,6 +37,9 @@ export function userDistributorDisplayLabel(
   if (role === "FINANCE") {
     return "Global (comercial)";
   }
+  if (role === "SUPPORT") {
+    return "Global (soporte)";
+  }
   if (isServiceCenterStaffRole(role)) {
     return "Centro de servicio";
   }
@@ -49,7 +53,7 @@ export function userFiscalBookWriteLabel(role: Role): string {
     return "Servicios técnicos e inspecciones";
   }
   if (role === "DISTRIBUTOR") return "Inspecciones anuales en alcance";
-  if (role === "FINANCE") return "Sin acceso al libro fiscal";
+  if (role === "FINANCE" || role === "SUPPORT") return "Sin acceso al libro fiscal";
   return "Escritura en alcance";
 }
 
@@ -62,6 +66,9 @@ export function userCreateSuccessMessage(name: string, role: Role): string {
   }
   if (role === "FINANCE") {
     return `Usuario "${name}" creado. Ya puede iniciar sesión en el panel para gestionar órdenes y pagos.`;
+  }
+  if (role === "SUPPORT") {
+    return `Usuario "${name}" creado. Ya puede iniciar sesión en el panel para apoyar asignación, enajenación y Tools.`;
   }
   return `Usuario "${name}" creado. Ya puede iniciar sesión en el panel y en el libro fiscal.`;
 }

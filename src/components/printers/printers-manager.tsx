@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Cpu, Layers, Loader2, Plus } from "lucide-react";
+import { ArrowRight, Cpu, Layers, Loader2, PackageCheck, Plus } from "lucide-react";
 import { PrinterBatchFormDialog, type PrinterBatchSubmitPayload } from "@/components/printers/printer-batch-form-dialog";
 import { PrinterAssignmentDialog } from "@/components/printers/printer-assignment-dialog";
 import { PrinterCreateWizardDialog } from "@/components/printers/printer-create-wizard-dialog";
@@ -49,9 +49,11 @@ import { filterAllOption } from "@/lib/table-filter-options";
 import { useAuth } from "@/context/auth-provider";
 import { useCompanyScope } from "@/context/company-scope-provider";
 import {
+  canAssignPrinters,
   canAssignPrinterSoftware,
   canDisposePrinterRecord,
   canCreatePrinterRecord,
+  canManageAssignmentPayments,
   canModifyPrinterRecord,
   canDeletePrinterRecord,
   CATALOG_MODIFY_FORBIDDEN_MESSAGE,
@@ -104,6 +106,7 @@ import {
   missingPrinterModelIds,
 } from "@/lib/printer-models-catalog";
 import {
+  assignPrintersBatch,
   createPrinter,
   deletePrinter,
   fetchPrinters,
@@ -130,7 +133,11 @@ import type { BranchResponse } from "@/types/branch";
 import type { ClientResponse, DistributorResponse } from "@/types/branch-role";
 import type { CompanyResponse } from "@/types/company";
 import type { PrinterModelResponse } from "@/types/printer-model";
-import type { PrinterResponse, PrinterStatus } from "@/types/printer";
+import type {
+  PrinterBatchAssignRequest,
+  PrinterResponse,
+  PrinterStatus,
+} from "@/types/printer";
 import {
   buildPrinterRollbackConsequences,
   isBackwardPrinterStatusTransition,
@@ -149,7 +156,7 @@ import { isDistributorPanelRole } from "@/types/user";
 import { cn } from "@/lib/utils";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { TruncatedText } from "@/components/ui/truncated-text";
-import { printerPath } from "@/lib/resource-routes";
+import { commercialInvoicePath, printerPath } from "@/lib/resource-routes";
 import { hrefForCommercialInvoice } from "@/lib/table-foreign-hrefs";
 import { ClickableTableRow } from "@/components/ui/clickable-table-row";
 import { TableRowActionsMenu } from "@/components/ui/table-row-actions-menu";
@@ -192,9 +199,11 @@ export function PrintersManager() {
   const canModify = user ? canModifyPrinterRecord(user.role) : false;
   const canDelete = user ? canDeletePrinterRecord(user.role) : false;
   const isAdmin = user?.role === "ADMIN";
+  const isSupport = user?.role === "SUPPORT";
   const isDistributor = isDistributorPanelRole(user?.role);
   const canAssignSoftware = user ? canAssignPrinterSoftware(user.role) : false;
-  const canAssignInitialized = isAdmin && canModify;
+  const canAssignInitialized = user ? canAssignPrinters(user.role) : false;
+  const canManagePayments = user ? canManageAssignmentPayments(user.role) : false;
   const canDispose = user ? canDisposePrinterRecord(user.role) : false;
   const [authMeDistributorId, setAuthMeDistributorId] = useState<number | null>(
     null,
@@ -204,7 +213,8 @@ export function PrintersManager() {
     : null;
   const lockDistributor = isDistributor && distributorId != null;
   const canDisposeAssigned =
-    canDispose && (isAdmin || (isDistributor && distributorId != null));
+    canDispose &&
+    (isAdmin || isSupport || (isDistributor && distributorId != null));
   const distributorStaffBranchId = useDistributorStaffBranchId(
     isDistributor ? distributorId : null,
   );
@@ -225,8 +235,12 @@ export function PrintersManager() {
 
   const [dialog, setDialog] = useState<"create" | "edit" | "batch" | null>(null);
   const [selected, setSelected] = useState<PrinterResponse | null>(null);
-  const [assignmentPrinter, setAssignmentPrinter] =
-    useState<PrinterResponse | null>(null);
+  const [selectedAssignIds, setSelectedAssignIds] = useState<Set<number>>(
+    () => new Set(),
+  );
+  const [assignmentPrinters, setAssignmentPrinters] = useState<
+    PrinterResponse[]
+  >([]);
   const [assignmentSaving, setAssignmentSaving] = useState(false);
   const [assignmentError, setAssignmentError] = useState<string | null>(null);
   const [softwarePrinter, setSoftwarePrinter] =
@@ -720,13 +734,58 @@ export function PrintersManager() {
     setBatchProgress(null);
   }
 
+  const selectedAssignPrinters = useMemo(
+    () =>
+      printers.filter(
+        (p) => selectedAssignIds.has(p.id) && isPrinterUnassigned(p.status),
+      ),
+    [printers, selectedAssignIds],
+  );
+
+  function toggleAssignSelection(printerId: number) {
+    setSelectedAssignIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(printerId)) {
+        next.delete(printerId);
+      } else {
+        next.add(printerId);
+      }
+      return next;
+    });
+  }
+
+  function selectUnassignedByBox(boxId: number) {
+    const boxUnassignedIds = printers
+      .filter((p) => p.boxId === boxId && isPrinterUnassigned(p.status))
+      .map((p) => p.id);
+    if (boxUnassignedIds.length === 0) return;
+    setSelectedAssignIds((prev) => {
+      const next = new Set(prev);
+      const allSelected = boxUnassignedIds.every((id) => next.has(id));
+      for (const id of boxUnassignedIds) {
+        if (allSelected) {
+          next.delete(id);
+        } else {
+          next.add(id);
+        }
+      }
+      return next;
+    });
+  }
+
   function openAssignment(printer: PrinterResponse) {
-    setAssignmentPrinter(printer);
+    setAssignmentPrinters([printer]);
+    setAssignmentError(null);
+  }
+
+  function openBatchAssignment() {
+    if (selectedAssignPrinters.length === 0) return;
+    setAssignmentPrinters(selectedAssignPrinters);
     setAssignmentError(null);
   }
 
   function closeAssignment() {
-    setAssignmentPrinter(null);
+    setAssignmentPrinters([]);
     setAssignmentError(null);
   }
 
@@ -764,19 +823,9 @@ export function PrintersManager() {
     void loadPrinters({ silent: true });
   }
 
-  async function handleAssignmentSubmit({
-    distributorId,
-    paid,
-  }: {
-    distributorId: number;
-    paid: boolean;
-  }) {
-    if (!assignmentPrinter || !canAssignInitialized) {
+  async function handleAssignmentSubmit(payload: PrinterBatchAssignRequest) {
+    if (assignmentPrinters.length === 0 || !canAssignInitialized) {
       toast.error(CATALOG_MODIFY_FORBIDDEN_MESSAGE);
-      return;
-    }
-    if (!isPrinterUnassigned(assignmentPrinter.status)) {
-      toast.error("Solo se pueden asignar impresoras con estatus Sin asignar.");
       return;
     }
 
@@ -784,16 +833,26 @@ export function PrintersManager() {
     setAssignmentError(null);
 
     try {
-      const body = printerToAssignmentRequest(
-        assignmentPrinter,
-        distributorId,
-        paid,
-      );
-      await updatePrinter(assignmentPrinter.id, body);
-      toast.success(
-        `Impresora ${assignmentPrinter.fiscalSerial} asignada correctamente.`,
-        { href: printerPath(assignmentPrinter.id) },
-      );
+      const result = await assignPrintersBatch(payload);
+      const orderLabel = result.orderNumber?.trim()
+        ? `Orden ${result.orderNumber.trim()}`
+        : `Orden #${result.orderId}`;
+      const countText =
+        result.assignedCount === 1
+          ? `Impresora ${assignmentPrinters[0]?.fiscalSerial ?? ""} asignada`
+          : `${result.assignedCount} impresoras asignadas`;
+      toast.success(`${countText} en ${orderLabel}.`, {
+        href: canManagePayments
+          ? commercialInvoicePath(result.orderId)
+          : undefined,
+      });
+      setSelectedAssignIds((prev) => {
+        const next = new Set(prev);
+        for (const id of payload.printerIds) {
+          next.delete(id);
+        }
+        return next;
+      });
       closeAssignment();
       await loadPrinters({ silent: true });
     } catch (err) {
@@ -1088,6 +1147,16 @@ export function PrintersManager() {
   }
 
   function renderPrintersTable(rows: PrinterResponse[]) {
+    const pageUnassignedIds = canAssignInitialized
+      ? rows.filter((p) => isPrinterUnassigned(p.status)).map((p) => p.id)
+      : [];
+    const allPageSelected =
+      pageUnassignedIds.length > 0 &&
+      pageUnassignedIds.every((id) => selectedAssignIds.has(id));
+    const somePageSelected =
+      !allPageSelected &&
+      pageUnassignedIds.some((id) => selectedAssignIds.has(id));
+
     return (
       <TableScroll>
         <table
@@ -1099,6 +1168,34 @@ export function PrintersManager() {
         >
           <thead>
             <tr className="border-b border-border bg-foreground/[0.02] text-muted">
+              {canAssignInitialized ? (
+                <th className="w-10 px-3 py-3 text-center">
+                  {pageUnassignedIds.length > 0 ? (
+                    <input
+                      type="checkbox"
+                      aria-label="Seleccionar impresoras sin asignar de esta página"
+                      checked={allPageSelected}
+                      ref={(el) => {
+                        if (el) el.indeterminate = somePageSelected;
+                      }}
+                      onChange={() => {
+                        setSelectedAssignIds((prev) => {
+                          const next = new Set(prev);
+                          for (const id of pageUnassignedIds) {
+                            if (allPageSelected) {
+                              next.delete(id);
+                            } else {
+                              next.add(id);
+                            }
+                          }
+                          return next;
+                        });
+                      }}
+                      className="size-4 cursor-pointer rounded border-border accent-accent"
+                    />
+                  ) : null}
+                </th>
+              ) : null}
               <TableRowMetaHeaders
                 showId={tableColumns.showId}
                 showCreatedAt={tableColumns.showCreatedAt}
@@ -1174,11 +1271,31 @@ export function PrintersManager() {
                 canDispose: canDisposeAssigned,
               });
 
+              const isUnassigned = isPrinterUnassigned(printer.status);
+              const isChecked = isUnassigned && selectedAssignIds.has(printer.id);
+
               return (
                 <ClickableTableRow
                   key={printer.id}
                   href={printerPath(printer.id)}
+                  className={isChecked ? "bg-accent/[0.06]" : undefined}
                 >
+                  {canAssignInitialized ? (
+                    <td
+                      className="w-10 px-3 py-3.5 text-center"
+                      data-row-click="ignore"
+                    >
+                      {isUnassigned ? (
+                        <input
+                          type="checkbox"
+                          aria-label={`Seleccionar ${printer.fiscalSerial}`}
+                          checked={isChecked}
+                          onChange={() => toggleAssignSelection(printer.id)}
+                          className="size-4 cursor-pointer rounded border-border accent-accent"
+                        />
+                      ) : null}
+                    </td>
+                  ) : null}
                   <TableRowMetaCells
                     showId={tableColumns.showId}
                     showCreatedAt={tableColumns.showCreatedAt}
@@ -1279,10 +1396,37 @@ export function PrintersManager() {
                         )}
                       </td>
                     ) : null}
-                    <td className="px-5 py-3.5 font-mono text-muted">
-                      {isDistributor
-                        ? getClientRif(printer.clientId)
-                        : (printer.boxNumber ?? "—")}
+                    <td
+                      className="px-5 py-3.5 font-mono text-muted"
+                      data-row-click={
+                        !isDistributor &&
+                        canAssignInitialized &&
+                        isUnassigned &&
+                        printer.boxId != null
+                          ? "ignore"
+                          : undefined
+                      }
+                    >
+                      {isDistributor ? (
+                        getClientRif(printer.clientId)
+                      ) : printer.boxNumber != null ? (
+                        canAssignInitialized &&
+                        isUnassigned &&
+                        printer.boxId != null ? (
+                          <button
+                            type="button"
+                            onClick={() => selectUnassignedByBox(printer.boxId!)}
+                            title={`Seleccionar todas las impresoras disponibles de la caja #${printer.boxNumber}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-xs font-medium text-card-foreground transition-colors hover:border-accent/40 hover:bg-accent/10 hover:text-accent"
+                          >
+                            #{printer.boxNumber}
+                          </button>
+                        ) : (
+                          printer.boxNumber
+                        )
+                      ) : (
+                        "—"
+                      )}
                     </td>
                   </TableRowMetaCells>
                 </ClickableTableRow>
@@ -1448,15 +1592,47 @@ export function PrintersManager() {
         )}
       </div>
 
-      {assignmentPrinter ? (
+      {canAssignInitialized && selectedAssignPrinters.length > 0 ? (
+        <div className="fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 pointer-events-none">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card/95 px-4 py-2.5 shadow-xl backdrop-blur-md">
+            <span className="inline-flex items-center gap-2 text-sm font-medium text-card-foreground">
+              <PackageCheck className="size-4 text-accent" aria-hidden />
+              <span>
+                {selectedAssignPrinters.length}{" "}
+                {selectedAssignPrinters.length === 1
+                  ? "impresora seleccionada"
+                  : "impresoras seleccionadas"}
+              </span>
+            </span>
+            <span className="h-4 w-px bg-border" aria-hidden />
+            <button
+              type="button"
+              onClick={() => setSelectedAssignIds(new Set())}
+              className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-foreground/5 hover:text-card-foreground"
+            >
+              Limpiar
+            </button>
+            <button
+              type="button"
+              onClick={openBatchAssignment}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-foreground shadow-sm transition-opacity hover:opacity-90"
+            >
+              Asignar y generar orden
+              <ArrowRight className="size-3.5" aria-hidden />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {assignmentPrinters.length > 0 ? (
         <PrinterAssignmentDialog
-          key={assignmentPrinter.id}
-          printer={assignmentPrinter}
+          key={assignmentPrinters.map((p) => p.id).join("-")}
+          printers={assignmentPrinters}
           saving={assignmentSaving}
           error={assignmentError}
           distributorOptions={distributorOptions}
           catalogLoading={catalogLoading}
-          lockDistributor={lockDistributor}
+          canManagePayments={canManagePayments}
           defaultDistributorId={distributorId}
           onClose={() => {
             if (!assignmentSaving) closeAssignment();

@@ -48,6 +48,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   SERVICE_CENTER: "Centro de servicio",
   SENIAT: "Auditor SENIAT",
   FINANCE: "Finanzas",
+  SUPPORT: "Soporte",
 };
 
 export const ROLE_ABBREV: Record<Role, string> = {
@@ -57,6 +58,7 @@ export const ROLE_ABBREV: Record<Role, string> = {
   SERVICE_CENTER: "CS",
   SENIAT: "SEN",
   FINANCE: "FIN",
+  SUPPORT: "SOP",
 };
 
 export function forbiddenMessage(

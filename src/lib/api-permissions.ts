@@ -38,18 +38,28 @@ export function canModifyPrinterRecord(role: Role): boolean {
   return can(role, "printers", "update");
 }
 
-/** Asignar o cambiar software de impresora mediante modal dedicado: exclusivo roles de panel distribuidor (el admin gestiona software editando la impresora). */
+/** Asignar impresoras en lote o individual conectadas a órdenes (ADMIN, FINANCE, SUPPORT). */
+export function canAssignPrinters(role: Role): boolean {
+  return role === "ADMIN" || role === "FINANCE" || role === "SUPPORT";
+}
+
+/** Marcar orden nueva como pagada al 100 % o registrar pagos en el diálogo de asignación. */
+export function canManageAssignmentPayments(role: Role): boolean {
+  return role === "ADMIN" || role === "FINANCE";
+}
+
+/** Asignar o cambiar software de impresora mediante modal dedicado: roles de distribuidora y soporte. */
 export function canAssignPrinterSoftware(role: Role): boolean {
-  return isDistributorPanelRole(role);
+  return isDistributorPanelRole(role) || role === "SUPPORT";
 }
 
 export function canDeletePrinterRecord(role: Role): boolean {
   return can(role, "printers", "delete");
 }
 
-/** Enajenar impresoras asignadas: admin global, distribuidor/técnico dentro de su alcance. */
+/** Enajenar impresoras asignadas: admin global, soporte operativo y distribuidor dentro de su alcance. */
 export function canDisposePrinterRecord(role: Role): boolean {
-  return role === "ADMIN" || isDistributorPanelRole(role);
+  return role === "ADMIN" || role === "SUPPORT" || isDistributorPanelRole(role);
 }
 
 /** Retirar una solicitud de revisión propia (clientes). */

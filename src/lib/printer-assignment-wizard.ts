@@ -1,37 +1,106 @@
+import type {
+  AssignmentPaymentPayload,
+  PrinterBatchAssignCondition,
+} from "@/types/printer";
+import type { CommercialPaymentMethod } from "@/types/commercial-payment";
+import { todayIsoDate } from "@/lib/datetime-form";
+
 export type AssignmentWizardStep = 1 | 2;
 
-/**
- * Steps for the printer assignment wizard.
- */
+export type AssignmentOrderMode = "new" | "existing";
+
+export type InlinePaymentDraft = {
+  key: string;
+  metodoBanco: CommercialPaymentMethod;
+  monto: string;
+  referencia: string;
+  cuentaDestino: string;
+  fechaPago: string;
+  notas: string;
+};
+
+let draftCounter = 0;
+
+export function createInlinePaymentDraft(
+  overrides?: Partial<Omit<InlinePaymentDraft, "key">>,
+): InlinePaymentDraft {
+  draftCounter += 1;
+  return {
+    key: `pay-${Date.now()}-${draftCounter}`,
+    metodoBanco: overrides?.metodoBanco ?? "ZELLE",
+    monto: overrides?.monto ?? "",
+    referencia: overrides?.referencia ?? "",
+    cuentaDestino: overrides?.cuentaDestino ?? "",
+    fechaPago: overrides?.fechaPago ?? todayIsoDate(),
+    notas: overrides?.notas ?? "",
+  };
+}
+
 export function getAssignmentWizardSteps(): {
   step: AssignmentWizardStep;
   label: string;
 }[] {
   return [
     { step: 1, label: "Distribuidora" },
-    { step: 2, label: "Estado de pago" },
+    { step: 2, label: "Orden y condición" },
   ];
 }
 
-/**
- * Contextual subtitle shown below the modal title for each wizard step.
- */
 export function resolveAssignmentStepSubtitle(
   step: AssignmentWizardStep,
+  printerCount = 1,
 ): string {
+  const plural = printerCount > 1;
   switch (step) {
     case 1:
-      return "Selecciona la distribuidora a la que asignarás esta impresora.";
+      return plural
+        ? `Selecciona la distribuidora para las ${printerCount} impresoras.`
+        : "Selecciona la distribuidora a la que asignarás esta impresora.";
     case 2:
-      return "Indica si la impresora ya fue pagada.";
+      return plural
+        ? "Vincula las impresoras a una orden nueva o existente."
+        : "Vincula la impresora a una orden nueva o existente.";
   }
 }
 
-/**
- * Primary footer submit label for the active assignment wizard step.
- */
 export function resolveAssignmentSubmitLabel(
   step: AssignmentWizardStep,
+  printerCount = 1,
 ): string {
-  return step < 2 ? "Siguiente" : "Asignar impresora";
+  if (step < 2) return "Siguiente";
+  return printerCount > 1
+    ? `Asignar ${printerCount} impresoras`
+    : "Asignar impresora";
+}
+
+export function resolveResultingStatusForNewOrder(
+  condition: PrinterBatchAssignCondition,
+): "asignada" | "en_consignacion" {
+  return condition === "PAID" ? "asignada" : "en_consignacion";
+}
+
+export function toAssignmentPaymentPayloads(
+  drafts: InlinePaymentDraft[],
+): AssignmentPaymentPayload[] | string {
+  const result: AssignmentPaymentPayload[] = [];
+  for (const draft of drafts) {
+    const rawMonto = draft.monto.trim();
+    let parsedMonto: number | null = null;
+    if (rawMonto !== "") {
+      const normalized = Number(rawMonto.replace(",", "."));
+      if (!Number.isFinite(normalized) || normalized < 0) {
+        return "Revisa el monto de los pagos: debe ser un número mayor o igual a 0.";
+      }
+      parsedMonto = normalized;
+    }
+    result.push({
+      metodoBanco: draft.metodoBanco,
+      referencia: draft.referencia.trim() || null,
+      monto: parsedMonto,
+      cuentaDestino: draft.cuentaDestino.trim() || null,
+      fechaPago: draft.fechaPago.trim() || null,
+      notas: draft.notas.trim() || null,
+    });
+  }
+  return result;
 }

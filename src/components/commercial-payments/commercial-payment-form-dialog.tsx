@@ -4,6 +4,7 @@ import { FormEvent, useId, useMemo, useState } from "react";
 import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
 import { Banknote, Loader2, ReceiptText, X } from "lucide-react";
 import { CommercialInvoiceCollectionStatusBadge } from "@/components/commercial-invoices/commercial-invoice-badges";
+import { PaymentReceiptScan } from "@/components/commercial-payments/payment-receipt-scan";
 import { FieldLabel } from "@/components/ui/field-label";
 import { FormDialogFooterBar } from "@/components/ui/form-dialog-footer";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -240,6 +241,28 @@ function CommercialPaymentFormDialogContent({
                 {error}
               </p>
             )}
+
+            {mode === "create" ? (
+              <PaymentReceiptScan
+                compact
+                disabled={saving}
+                className="mb-4 shrink-0"
+                onExtracted={(data) => {
+                  setForm((prev) => ({
+                    ...prev,
+                    metodoBanco: data.metodoBanco ?? prev.metodoBanco,
+                    referencia: data.referencia ?? prev.referencia,
+                    monto: data.monto != null ? String(data.monto) : prev.monto,
+                    cuentaDestino: data.cuentaDestino ?? prev.cuentaDestino,
+                    fechaPago: data.fechaPago ?? prev.fechaPago,
+                  }));
+                  setFieldErrors({});
+                  if (form.facturaComercialId.trim()) {
+                    setStep(2);
+                  }
+                }}
+              />
+            ) : null}
 
             {step === 1 ? (
               <fieldset className="space-y-4">

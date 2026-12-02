@@ -4,6 +4,9 @@ import { redirectToLoginAfterExpired } from "@/lib/session-expired";
 import { readErrorMessageFromResponse } from "@/lib/api-error-message";
 import { ApiError } from "@/types/auth";
 import type {
+  AssignableOrderOptionResponse,
+  PrinterBatchAssignRequest,
+  PrinterBatchAssignResponse,
   PrinterDispositionRequest,
   PrinterEnajenacionAuthorizeRequest,
   PrinterEnajenacionTicketResponse,
@@ -70,6 +73,23 @@ export async function updatePrinter(
 ): Promise<PrinterResponse> {
   return apiFetch<PrinterResponse>(`${BASE}/${id}`, {
     method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function fetchAssignableOrders(
+  distributorId: number,
+): Promise<AssignableOrderOptionResponse[]> {
+  return apiFetch<AssignableOrderOptionResponse[]>(
+    `${BASE}/assignable-orders?distributorId=${distributorId}`,
+  );
+}
+
+export async function assignPrintersBatch(
+  body: PrinterBatchAssignRequest,
+): Promise<PrinterBatchAssignResponse> {
+  return apiFetch<PrinterBatchAssignResponse>(`${BASE}/assign-batch`, {
+    method: "POST",
     body: JSON.stringify(body),
   });
 }

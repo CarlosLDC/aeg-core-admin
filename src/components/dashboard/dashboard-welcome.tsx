@@ -25,6 +25,7 @@ const ROLE_CONTEXT: Record<Role, string> = {
   SERVICE_CENTER: "Operaciones de campo en el libro fiscal.",
   SENIAT: "Consulta del libro fiscal para auditoría tributaria.",
   FINANCE: "Órdenes y pagos comerciales.",
+  SUPPORT: "Soporte operativo para asignación de equipos, clientes, enajenación y Tools.",
 };
 
 export function DashboardWelcome({

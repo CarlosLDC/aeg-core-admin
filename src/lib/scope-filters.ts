@@ -36,7 +36,7 @@ export function filterByBranchScope<T extends { branchId: number }>(
   branchIds: Set<number>,
   role: Role,
 ): T[] {
-  if (role === "ADMIN" || role === "FINANCE") return items;
+  if (role === "ADMIN" || role === "FINANCE" || role === "SUPPORT") return items;
   if (branchIds.size === 0) return [];
   return items.filter((item) => branchIds.has(item.branchId));
 }

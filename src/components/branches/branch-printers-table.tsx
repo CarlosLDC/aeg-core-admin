@@ -45,9 +45,11 @@ import { useTableColumnVisibility } from "@/hooks/use-table-column-visibility";
 import { useDistributorStaffBranchId } from "@/hooks/use-distributor-staff-branch-id";
 import { reportListTableError } from "@/lib/api-error-message";
 import {
+  canAssignPrinters,
   canAssignPrinterSoftware,
   canCreatePrinterRecord,
   canDisposePrinterRecord,
+  canManageAssignmentPayments,
   canModifyPrinterRecord,
   CATALOG_MODIFY_FORBIDDEN_MESSAGE,
 } from "@/lib/api-permissions";
@@ -98,6 +100,7 @@ import {
   missingPrinterModelIds,
 } from "@/lib/printer-models-catalog";
 import {
+  assignPrintersBatch,
   createPrinter,
   deletePrinter,
   fetchPrinters,
@@ -148,16 +151,19 @@ export function BranchPrintersTable({
   const { scope } = useCompanyScope();
 
   const isAdmin = user?.role === "ADMIN";
+  const isSupport = user?.role === "SUPPORT";
   const isDistributor = isDistributorPanelRole(user?.role);
   const canCreate = user ? canCreatePrinterRecord(user.role) : false;
   const canModify = user ? canModifyPrinterRecord(user.role) : false;
   const canAssignSoftware = user ? canAssignPrinterSoftware(user.role) : false;
-  const canAssignInitialized = isAdmin && canModify;
+  const canAssignInitialized = user ? canAssignPrinters(user.role) : false;
+  const canManagePayments = user ? canManageAssignmentPayments(user.role) : false;
   const canDispose = user ? canDisposePrinterRecord(user.role) : false;
   const distributorId = isDistributor ? (user?.distributorId ?? null) : null;
   const lockDistributor = isDistributor && distributorId != null;
   const canDisposeAssigned =
-    canDispose && (isAdmin || (isDistributor && distributorId != null));
+    canDispose &&
+    (isAdmin || isSupport || (isDistributor && distributorId != null));
   const distributorStaffBranchId = useDistributorStaffBranchId(
     isDistributor ? distributorId : null,
   );
@@ -542,13 +548,9 @@ export function BranchPrintersTable({
     void loadData({ silent: true });
   }
 
-  async function handleAssignmentSubmit({
-    distributorId,
-    paid,
-  }: {
-    distributorId: number;
-    paid: boolean;
-  }) {
+  async function handleAssignmentSubmit(
+    payload: import("@/types/printer").PrinterBatchAssignRequest,
+  ) {
     if (!assignmentPrinter || !canAssignInitialized) {
       toast.error(CATALOG_MODIFY_FORBIDDEN_MESSAGE);
       return;
@@ -562,14 +564,12 @@ export function BranchPrintersTable({
     setAssignmentError(null);
 
     try {
-      const body = printerToAssignmentRequest(
-        assignmentPrinter,
-        distributorId,
-        paid,
-      );
-      await updatePrinter(assignmentPrinter.id, body);
+      const result = await assignPrintersBatch(payload);
+      const orderLabel = result.orderNumber?.trim()
+        ? `Orden ${result.orderNumber.trim()}`
+        : `Orden #${result.orderId}`;
       toast.success(
-        `Impresora ${assignmentPrinter.fiscalSerial} asignada correctamente.`,
+        `Impresora ${assignmentPrinter.fiscalSerial} asignada en ${orderLabel}.`,
         { href: printerPath(assignmentPrinter.id) },
       );
       closeAssignment();
@@ -1072,12 +1072,12 @@ export function BranchPrintersTable({
       {assignmentPrinter ? (
         <PrinterAssignmentDialog
           key={assignmentPrinter.id}
-          printer={assignmentPrinter}
+          printers={[assignmentPrinter]}
           saving={assignmentSaving}
           error={assignmentError}
           distributorOptions={distributorOptions}
           catalogLoading={catalogLoading}
-          lockDistributor={lockDistributor}
+          canManagePayments={canManagePayments}
           defaultDistributorId={distributorId}
           onClose={() => {
             if (!assignmentSaving) closeAssignment();

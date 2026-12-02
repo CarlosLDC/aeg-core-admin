@@ -49,7 +49,7 @@ export const navSections: NavSection[] = [
         title: "Dashboard",
         href: "/",
         icon: LayoutDashboard,
-        roles: ["ADMIN", "DISTRIBUTOR", "FINANCE"],
+        roles: ["ADMIN", "DISTRIBUTOR", "FINANCE", "SUPPORT"],
       },
     ],
   },
@@ -60,7 +60,7 @@ export const navSections: NavSection[] = [
         title: "Empresas",
         href: "/branches",
         icon: Building2,
-        roles: ["ADMIN", "DISTRIBUTOR", "FINANCE"],
+        roles: ["ADMIN", "DISTRIBUTOR", "FINANCE", "SUPPORT"],
       },
       {
         title: "Revisiones",
@@ -83,7 +83,7 @@ export const navSections: NavSection[] = [
         title: "Impresoras",
         href: "/printers",
         icon: Printer,
-        roles: ["ADMIN", "DISTRIBUTOR", "FINANCE"],
+        roles: ["ADMIN", "DISTRIBUTOR", "FINANCE", "SUPPORT"],
       },
       {
         title: "Precintos fiscales",

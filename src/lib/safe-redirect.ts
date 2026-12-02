@@ -43,6 +43,27 @@ export function postLoginRedirectPath(
     }
     return "/";
   }
+  if (role === "SUPPORT") {
+    const safe = getSafeRedirectPath(raw, "/");
+    try {
+      const { pathname } = new URL(safe, "https://internal.invalid");
+      if (
+        pathname === "/" ||
+        pathname === "/branches" ||
+        pathname.startsWith("/branches/") ||
+        pathname === "/printers" ||
+        pathname.startsWith("/printers/") ||
+        pathname === "/tools" ||
+        pathname.startsWith("/tools/") ||
+        pathname.startsWith("/companies/")
+      ) {
+        return safe;
+      }
+    } catch {
+      return "/";
+    }
+    return "/";
+  }
   return getSafeRedirectPath(raw);
 }
 
