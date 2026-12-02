@@ -36,7 +36,11 @@ import {
   TOOLS_SECTIONS,
   toolsPrinterSectionHref,
 } from "@/lib/tools-sections";
-import { toolsListPath, toolsPrinterLogsPath } from "@/lib/resource-routes";
+import {
+  toolsListPath,
+  toolsPrinterEnajenacionPath,
+  toolsPrinterLogsPath,
+} from "@/lib/resource-routes";
 import { cn } from "@/lib/utils";
 
 type ToolsPrinterDetailViewProps = {
@@ -97,6 +101,11 @@ function ToolsPrinterDetailContent({ serial }: ToolsPrinterDetailViewProps) {
         connection={connection}
         printerId={printer.id}
         logsHref={isAdmin ? toolsPrinterLogsPath(printer.serial) : undefined}
+        enajenacionHref={
+          isAdmin && isEnajenacionEligible
+            ? toolsPrinterEnajenacionPath(printer.serial)
+            : undefined
+        }
       />
 
       {canAccessToolsPrinter277FiscalizacionMode(user, printer) ? (
@@ -124,20 +133,13 @@ function ToolsPrinterDetailContent({ serial }: ToolsPrinterDetailViewProps) {
             ) {
               return null;
             }
-            if (
-              sectionKey === "enajenacionRecovery" &&
-              (!isAdmin || !isEnajenacionEligible)
-            ) {
-              return null;
-            }
             const section = TOOLS_SECTIONS[sectionKey];
             const requiresConnection =
               sectionKey !== "summary" &&
               sectionKey !== "wifi" &&
               sectionKey !== "brokerMigration" &&
               sectionKey !== "ticketCustomization" &&
-              sectionKey !== "peripherals" &&
-              sectionKey !== "enajenacionRecovery";
+              sectionKey !== "peripherals";
             return (
               <ToolsNavCard
                 key={section.id}

@@ -9,6 +9,7 @@ import {
   MoreHorizontal,
   Printer,
   RefreshCw,
+  RotateCcw,
   ScrollText,
   TriangleAlert,
   Wifi,
@@ -36,6 +37,7 @@ type ToolsPrinterStatusBarProps = {
   connection: ToolsPrinterConnectionState;
   printerId?: number;
   logsHref?: string;
+  enajenacionHref?: string;
 };
 
 const menuItemClass =
@@ -82,12 +84,14 @@ function computeMenuCoords(
 function ToolsStatusActionsMenu({
   printerId,
   logsHref,
+  enajenacionHref,
   clockDisabled,
   clockLoading,
   onRefreshClock,
 }: {
   printerId?: number;
   logsHref?: string;
+  enajenacionHref?: string;
   clockDisabled: boolean;
   clockLoading: boolean;
   onRefreshClock: () => void | Promise<void>;
@@ -98,7 +102,11 @@ function ToolsStatusActionsMenu({
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const menuItemCount = 1 + (logsHref != null ? 1 : 0) + (printerId != null ? 1 : 0);
+  const menuItemCount =
+    1 +
+    (logsHref != null ? 1 : 0) +
+    (enajenacionHref != null ? 1 : 0) +
+    (printerId != null ? 1 : 0);
 
   useLayoutEffect(() => {
     if (!open) {
@@ -181,6 +189,17 @@ function ToolsStatusActionsMenu({
           >
             <ScrollText className="size-4 shrink-0 text-muted" aria-hidden />
             Logs
+          </Link>
+        ) : null}
+        {enajenacionHref != null ? (
+          <Link
+            href={enajenacionHref}
+            role="menuitem"
+            className={menuItemClass}
+            onClick={close}
+          >
+            <RotateCcw className="size-4 shrink-0 text-muted" aria-hidden />
+            Reintentar enajenación
           </Link>
         ) : null}
         {printerId != null ? (
@@ -323,6 +342,7 @@ export function ToolsPrinterStatusBar({
   connection,
   printerId,
   logsHref,
+  enajenacionHref,
 }: ToolsPrinterStatusBarProps) {
   const { usbConnected } = useToolsTransportContext();
   const {
@@ -488,6 +508,7 @@ export function ToolsPrinterStatusBar({
           <ToolsStatusActionsMenu
             printerId={printerId}
             logsHref={logsHref}
+            enajenacionHref={enajenacionHref}
             clockDisabled={!canQueryClock}
             clockLoading={clockLoading}
             onRefreshClock={refreshClock}
