@@ -1,6 +1,14 @@
+import { fetchToolsMqttStatus } from "@/lib/tools-mqtt-api";
+import { isToolsPrinterReachable } from "@/lib/tools-printer-connection";
 import type { PrinterResponse } from "@/types/printer";
+import type { ToolsMqttStatusResponse } from "@/types/tools-mqtt";
 
-export type DispositionWizardStep = 1 | 2 | 3 | 4;
+export type DispositionWizardStep = 1 | 2 | 3;
+
+export type PostDispositionConnectionState =
+  | "checking"
+  | "connected"
+  | "disconnected";
 
 export const DISPOSITION_WIZARD_STEPS: {
   step: DispositionWizardStep;
@@ -9,7 +17,6 @@ export const DISPOSITION_WIZARD_STEPS: {
   { step: 1, label: "Cliente" },
   { step: 2, label: "Factura" },
   { step: 3, label: "Encabezado y pie" },
-  { step: 4, label: "Wi-Fi (opcional)" },
 ];
 
 /**
@@ -29,8 +36,6 @@ export function resolveDispositionPreviousStep(
   step: DispositionWizardStep,
 ): DispositionWizardStep | null {
   switch (step) {
-    case 4:
-      return 3;
     case 3:
       return 2;
     case 2:
@@ -61,8 +66,6 @@ export function resolveDispositionStepSubtitle(
       return reconfigure
         ? "Revisa y ajusta el encabezado y pie de ticket antes de guardar."
         : "Revisa y ajusta el encabezado y pie de ticket de la enajenación.";
-    case 4:
-      return "Opcional: configura el Wi-Fi por USB o finaliza directamente la enajenación.";
     default:
       return "";
   }
@@ -74,17 +77,35 @@ export function resolveDispositionStepSubtitle(
 export function resolveDispositionSubmitLabel({
   step,
   isReconfiguringTicket,
-  wifiTouched,
 }: {
   step: DispositionWizardStep;
   isReconfiguringTicket: boolean;
-  wifiTouched: boolean;
 }): string {
-  if (step < 4) {
+  if (step < 3) {
     return "Siguiente";
   }
-  if (isReconfiguringTicket) {
-    return wifiTouched ? "Guardar cambios" : "Omitir y guardar";
+  return isReconfiguringTicket ? "Guardar cambios" : "Confirmar enajenación";
+}
+
+/**
+ * Probes whether a disposed printer is currently reachable over MQTT so the UI
+ * can prompt either an immediate reboot or Wi-Fi setup in Tools.
+ */
+export async function probeDispositionPrinterConnection(
+  printer: Pick<PrinterResponse, "id" | "macAddress">,
+  fetchStatus: (
+    printerId: number,
+  ) => Promise<ToolsMqttStatusResponse> = fetchToolsMqttStatus,
+): Promise<"connected" | "disconnected"> {
+  if (!printer.macAddress?.trim()) {
+    return "disconnected";
   }
-  return wifiTouched ? "Confirmar enajenación" : "Omitir y confirmar";
+  try {
+    const status = await fetchStatus(printer.id);
+    return isToolsPrinterReachable(status, null)
+      ? "connected"
+      : "disconnected";
+  } catch {
+    return "disconnected";
+  }
 }

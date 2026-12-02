@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   DISPOSITION_WIZARD_STEPS,
+  probeDispositionPrinterConnection,
   resolveDispositionInitialStep,
   resolveDispositionPreviousStep,
   resolveDispositionStepSubtitle,
@@ -8,12 +9,11 @@ import {
 } from "@/lib/printer-disposition-wizard";
 
 describe("printer-disposition-wizard", () => {
-  it("defines the 4 steps in the expected order", () => {
+  it("defines the 3 steps in the expected order", () => {
     expect(DISPOSITION_WIZARD_STEPS).toEqual([
       { step: 1, label: "Cliente" },
       { step: 2, label: "Factura" },
       { step: 3, label: "Encabezado y pie" },
-      { step: 4, label: "Wi-Fi (opcional)" },
     ]);
   });
 
@@ -24,8 +24,7 @@ describe("printer-disposition-wizard", () => {
     expect(resolveDispositionInitialStep({ clientId: 12 }, true)).toBe(2);
   });
 
-  it("navigates backwards through steps 4 -> 3 -> 2 -> 1 -> null", () => {
-    expect(resolveDispositionPreviousStep(4)).toBe(3);
+  it("navigates backwards through steps 3 -> 2 -> 1 -> null", () => {
     expect(resolveDispositionPreviousStep(3)).toBe(2);
     expect(resolveDispositionPreviousStep(2)).toBe(1);
     expect(resolveDispositionPreviousStep(1)).toBeNull();
@@ -38,55 +37,79 @@ describe("printer-disposition-wizard", () => {
     expect(resolveDispositionStepSubtitle(2, true)).toContain("Confirma o actualiza el número de factura");
     expect(resolveDispositionStepSubtitle(3, false)).toContain("encabezado y pie de ticket de la enajenación");
     expect(resolveDispositionStepSubtitle(3, true)).toContain("antes de guardar");
-    expect(resolveDispositionStepSubtitle(4, false)).toContain("Wi-Fi por USB");
-    expect(resolveDispositionStepSubtitle(4, true)).toContain("Wi-Fi por USB");
   });
 
   it("computes submit button labels across steps and modes", () => {
-    for (const step of [1, 2, 3] as const) {
+    for (const step of [1, 2] as const) {
       expect(
         resolveDispositionSubmitLabel({
           step,
           isReconfiguringTicket: false,
-          wifiTouched: false,
         }),
       ).toBe("Siguiente");
       expect(
         resolveDispositionSubmitLabel({
           step,
           isReconfiguringTicket: true,
-          wifiTouched: true,
         }),
       ).toBe("Siguiente");
     }
 
     expect(
       resolveDispositionSubmitLabel({
-        step: 4,
+        step: 3,
         isReconfiguringTicket: false,
-        wifiTouched: false,
-      }),
-    ).toBe("Omitir y confirmar");
-    expect(
-      resolveDispositionSubmitLabel({
-        step: 4,
-        isReconfiguringTicket: false,
-        wifiTouched: true,
       }),
     ).toBe("Confirmar enajenación");
     expect(
       resolveDispositionSubmitLabel({
-        step: 4,
+        step: 3,
         isReconfiguringTicket: true,
-        wifiTouched: false,
-      }),
-    ).toBe("Omitir y guardar");
-    expect(
-      resolveDispositionSubmitLabel({
-        step: 4,
-        isReconfiguringTicket: true,
-        wifiTouched: true,
       }),
     ).toBe("Guardar cambios");
+  });
+
+  it("probes printer connectivity after disposition", async () => {
+    const fetchStatus = vi.fn();
+
+    await expect(
+      probeDispositionPrinterConnection(
+        { id: 1, macAddress: null },
+        fetchStatus,
+      ),
+    ).resolves.toBe("disconnected");
+    expect(fetchStatus).not.toHaveBeenCalled();
+
+    fetchStatus.mockResolvedValueOnce({
+      success: true,
+      seniatStatus: "EN LINEA",
+      additionalInfo: { ipAddress: "192.168.1.50", wifiNetwork: "AEG" },
+    });
+    await expect(
+      probeDispositionPrinterConnection(
+        { id: 2, macAddress: "AA:BB:CC:DD:EE:FF" },
+        fetchStatus,
+      ),
+    ).resolves.toBe("connected");
+
+    fetchStatus.mockResolvedValueOnce({
+      success: false,
+      seniatStatus: null,
+      additionalInfo: null,
+    });
+    await expect(
+      probeDispositionPrinterConnection(
+        { id: 3, macAddress: "AA:BB:CC:DD:EE:FF" },
+        fetchStatus,
+      ),
+    ).resolves.toBe("disconnected");
+
+    fetchStatus.mockRejectedValueOnce(new Error("timeout"));
+    await expect(
+      probeDispositionPrinterConnection(
+        { id: 4, macAddress: "AA:BB:CC:DD:EE:FF" },
+        fetchStatus,
+      ),
+    ).resolves.toBe("disconnected");
   });
 });

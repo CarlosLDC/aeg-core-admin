@@ -1,15 +1,15 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
-import { FileText, Loader2, ReceiptText, User, Wifi } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { FileText, Loader2, ReceiptText, User } from "lucide-react";
 import { useAuth } from "@/context/auth-provider";
 import { useToast } from "@/context/toast-provider";
 import type { SelectOption } from "@/components/printers/printer-form-dialog";
 import { PrinterActionDialogShell } from "@/components/printers/printer-action-dialog-shell";
 import { PrinterActionPickerPanel } from "@/components/printers/printer-action-picker-panel";
-import { PrinterUsbWifiStep } from "@/components/printers/printer-usb-wifi-step";
+import { PrinterEnajenacionNextStepDialog } from "@/components/printers/printer-enajenacion-next-step-dialog";
 import { VenezuelanFiscalInvoicePreview } from "@/components/printers/venezuelan-fiscal-invoice-preview";
-import { useUsbWifiConfig } from "@/hooks/use-usb-wifi-config";
 import {
   canDisposePrinterRecord,
   CATALOG_MODIFY_FORBIDDEN_MESSAGE,
@@ -23,11 +23,13 @@ import {
 } from "@/lib/enajenacion-ticket";
 import {
   DISPOSITION_WIZARD_STEPS,
+  probeDispositionPrinterConnection,
   resolveDispositionInitialStep,
   resolveDispositionPreviousStep,
   resolveDispositionStepSubtitle,
   resolveDispositionSubmitLabel,
   type DispositionWizardStep,
+  type PostDispositionConnectionState,
 } from "@/lib/printer-disposition-wizard";
 import { isPrinterPendingMqttEnajenacion } from "@/lib/printer-enajenacion-ticket";
 import {
@@ -41,7 +43,7 @@ import {
   fetchPrinterById,
   getPrintersErrorMessage,
 } from "@/lib/printers-api";
-import { printerPath } from "@/lib/resource-routes";
+import { printerPath, toolsPrinterWifiPath } from "@/lib/resource-routes";
 import { formFieldInputClass } from "@/lib/toggle-button-styles";
 import { normalizeRif, RIF_PATTERN } from "@/lib/seniat-extract";
 import { matchesSearch } from "@/components/ui/searchable-select";
@@ -80,7 +82,6 @@ const STEP_ICONS = {
   1: User,
   2: FileText,
   3: ReceiptText,
-  4: Wifi,
 } as const;
 
 function resolveDefaultClientId(printer: PrinterResponse): string {
@@ -106,8 +107,8 @@ export function PrinterDispositionDialog({
 }: PrinterDispositionDialogProps) {
   const { user } = useAuth();
   const toast = useToast();
+  const router = useRouter();
   const titleId = useId();
-  const usbWifi = useUsbWifiConfig();
   const [issuedAt] = useState(() => new Date());
   const [step, setStep] = useState<DispositionWizardStep>(() =>
     resolveDispositionInitialStep(printer, reconfigure),
@@ -117,6 +118,25 @@ export function PrinterDispositionDialog({
   const [clientOverride, setClientOverride] = useState<string | null>(null);
   const [clientQuery, setClientQuery] = useState("");
   const [facturaNro, setFacturaNro] = useState("");
+  const [postDispositionPrinter, setPostDispositionPrinter] =
+    useState<PrinterResponse | null>(null);
+  const [postConnectionState, setPostConnectionState] =
+    useState<PostDispositionConnectionState>("checking");
+
+  useEffect(() => {
+    if (!postDispositionPrinter?.macAddress?.trim()) return;
+    let cancelled = false;
+    void probeDispositionPrinterConnection(postDispositionPrinter).then(
+      (result) => {
+        if (!cancelled) {
+          setPostConnectionState(result);
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [postDispositionPrinter]);
 
   const [hydratedPrinterState, setHydratedPrinterState] = useState<{
     printerId: number;
@@ -673,29 +693,7 @@ export function PrinterDispositionDialog({
       return;
     }
 
-    if (step === 3) {
-      if (hydratingPrinter) return;
-      if (!effectiveInvoiceDraft) {
-        setFieldError("No se pudo generar la vista previa del ticket.");
-        return;
-      }
-      try {
-        extractEnajenacionTicketFromInvoice(
-          effectiveInvoiceDraft,
-          selectedContributorType,
-        );
-      } catch (err) {
-        setFieldError(
-          err instanceof Error
-            ? err.message
-            : "Encabezado o pie de ticket no válido.",
-        );
-        return;
-      }
-      setFieldError(null);
-      goToStep(4);
-      return;
-    }
+    if (hydratingPrinter) return;
 
     if (!user || !canDisposePrinterRecord(user.role)) {
       setFieldError(CATALOG_MODIFY_FORBIDDEN_MESSAGE);
@@ -738,7 +736,6 @@ export function PrinterDispositionDialog({
     setFieldError(null);
     setSaving(true);
     try {
-      await usbWifi.disconnectUsb();
       const updated = await disposePrinter(effectivePrinter.id, {
         clientId: validated.clientId,
         header: ticket.header,
@@ -753,7 +750,10 @@ export function PrinterDispositionDialog({
         },
       );
       await onCompleted(updated, distributorClientState);
-      onClose();
+      setPostConnectionState(
+        updated.macAddress?.trim() ? "checking" : "disconnected",
+      );
+      setPostDispositionPrinter(updated);
     } catch (err) {
       const message = getPrintersErrorMessage(err);
       setFieldError(message);
@@ -761,6 +761,22 @@ export function PrinterDispositionDialog({
     } finally {
       setSaving(false);
     }
+  }
+
+  if (postDispositionPrinter) {
+    const serial =
+      postDispositionPrinter.fiscalSerial || effectivePrinter.fiscalSerial;
+    return (
+      <PrinterEnajenacionNextStepDialog
+        printer={postDispositionPrinter}
+        connectionState={postConnectionState}
+        onClose={onClose}
+        onConnectInTools={() => {
+          router.push(toolsPrinterWifiPath(serial));
+          onClose();
+        }}
+      />
+    );
   }
 
   if (!isPrinterPaidForDisposition(effectivePrinter)) {
@@ -786,12 +802,6 @@ export function PrinterDispositionDialog({
     );
   }
 
-  const usbActionRunning =
-    usbWifi.usbBusy || usbWifi.wifiScanning || usbWifi.wifiConnecting;
-  const wifiTouched =
-    usbWifi.usbConnected ||
-    usbWifi.wifiMessage != null ||
-    usbWifi.wifiConnection.connected === true;
   const isReconfiguringTicket =
     reconfigure || isPrinterPendingMqttEnajenacion(effectivePrinter);
 
@@ -809,21 +819,17 @@ export function PrinterDispositionDialog({
       submitLabel={resolveDispositionSubmitLabel({
         step,
         isReconfiguringTicket,
-        wifiTouched,
       })}
       onSubmit={(e) => void handleSubmit(e)}
       submitDisabled={
         disabled ||
         saving ||
         creatingDistributorClient ||
-        usbActionRunning ||
         (step === 1
           ? !clientId || mergedClientOptions.length === 0
           : step === 2
             ? !facturaNro.trim()
-            : step === 3
-              ? hydratingPrinter || !effectiveInvoiceDraft
-              : false)
+            : hydratingPrinter || !effectiveInvoiceDraft)
       }
       submitLoading={creatingDistributorClient || saving}
       size="xl"
@@ -846,7 +852,7 @@ export function PrinterDispositionDialog({
             <button
               key={s}
               type="button"
-              disabled={disabled || saving || usbActionRunning || s > step}
+              disabled={disabled || saving || s > step}
               onClick={() => {
                 if (s < step) goToStep(s);
               }}
@@ -941,7 +947,7 @@ export function PrinterDispositionDialog({
             </p>
           </div>
         </div>
-      ) : step === 3 ? (
+      ) : (
         <div
           className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5"
           style={{ touchAction: "pan-y" }}
@@ -981,8 +987,6 @@ export function PrinterDispositionDialog({
             </p>
           )}
         </div>
-      ) : (
-        <PrinterUsbWifiStep usbWifi={usbWifi} disabled={disabled || saving} />
       )}
 
       {fieldError ? (
