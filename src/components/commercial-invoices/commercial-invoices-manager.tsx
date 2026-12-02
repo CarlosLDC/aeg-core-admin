@@ -6,8 +6,6 @@ import { Loader2, Plus } from "lucide-react";
 import {
   CommercialInvoiceCollectionStatusBadge,
   CommercialInvoiceCompleteActionButton,
-  CommercialInvoiceCompletionBadge,
-  CommercialInvoiceModalityBadge,
 } from "@/components/commercial-invoices/commercial-invoice-badges";
 import { CommercialInvoiceCompleteDialog } from "@/components/commercial-invoices/commercial-invoice-complete-dialog";
 import { CommercialInvoiceFormDialog } from "@/components/commercial-invoices/commercial-invoice-form-dialog";
@@ -583,7 +581,7 @@ export function CommercialInvoicesManager() {
                           }
                         >
                           <SortableTableHeader
-                            label="N° factura"
+                            label="Orden"
                             sortDirection={
                               sort?.key === "numeroFactura"
                                 ? sort.direction
@@ -596,24 +594,7 @@ export function CommercialInvoicesManager() {
                             }
                           />
                           <th className="px-5 py-3 font-medium">Empresa</th>
-                          <th className="px-5 py-3 font-medium">Modalidad</th>
-                          <th className="px-5 py-3 font-medium">
-                            Estado de cobro
-                          </th>
-                          <th className="px-5 py-3 font-medium">Estatus</th>
-                          <SortableTableHeader
-                            label="Impresoras"
-                            sortDirection={
-                              sort?.key === "printerCount"
-                                ? sort.direction
-                                : null
-                            }
-                            onToggle={() =>
-                              setSort((current) =>
-                                toggleTableSort(current, "printerCount"),
-                              )
-                            }
-                          />
+                          <th className="px-5 py-3 font-medium">Cobro</th>
                           <SortableTableHeader
                             label="Abonado"
                             sortDirection={
@@ -633,7 +614,10 @@ export function CommercialInvoicesManager() {
                     <tbody>
                       {pagination.paginatedItems.map((invoice) => {
                         const label = formatCommercialInvoiceTitle(invoice);
+                        const hasNumber = Boolean(invoice.numeroFactura?.trim());
                         const completed = isCommercialInvoiceCompleted(invoice);
+                        const modalityLabel =
+                          COMMERCIAL_INVOICE_MODALITY_LABELS[invoice.modalidad];
                         return (
                           <ClickableTableRow
                             key={invoice.id}
@@ -651,7 +635,7 @@ export function CommercialInvoicesManager() {
                                 >
                                   <TableRowActionsMenu
                                     viewHref={commercialInvoicePath(invoice.id)}
-                                    viewLabel={`Ver factura ${label}`}
+                                    viewLabel={`Ver orden ${label}`}
                                     onEdit={
                                       canModify
                                         ? () => openEdit(invoice)
@@ -667,10 +651,23 @@ export function CommercialInvoicesManager() {
                                 </td>
                               }
                             >
-                              <td className="px-5 py-3.5 font-mono font-medium text-card-foreground">
-                                {label}
+                              <td className="px-5 py-3.5">
+                                <div
+                                  className={cn(
+                                    "font-mono text-sm font-medium",
+                                    hasNumber
+                                      ? "text-card-foreground"
+                                      : "text-muted",
+                                  )}
+                                >
+                                  {label}
+                                </div>
+                                <div className="mt-0.5 text-xs text-muted">
+                                  {modalityLabel} · {invoice.printerCount}{" "}
+                                  {invoice.printerCount === 1 ? "imp." : "imp."}
+                                </div>
                               </td>
-                              <td className="max-w-[220px] px-5 py-3.5 text-card-foreground">
+                              <td className="max-w-[240px] px-5 py-3.5 text-card-foreground">
                                 <TruncatedText
                                   href={
                                     user
@@ -680,30 +677,22 @@ export function CommercialInvoicesManager() {
                                         )
                                       : undefined
                                   }
-                                  maxClassName="max-w-[200px]"
+                                  maxClassName="max-w-[220px]"
                                 >
                                   {invoice.empresaNombre ??
                                     invoice.clienteComercialNombre ??
                                     "—"}
                                 </TruncatedText>
                               </td>
-                              <td className="px-5 py-3.5">
-                                <CommercialInvoiceModalityBadge
-                                  modality={invoice.modalidad}
-                                />
-                              </td>
-                              <td className="px-5 py-3.5">
-                                <CommercialInvoiceCollectionStatusBadge
-                                  status={invoice.estadoCobro}
-                                />
-                              </td>
                               <td
                                 className="px-5 py-3.5"
-                                data-row-click="ignore"
+                                data-row-click={
+                                  !completed && canModify ? "ignore" : undefined
+                                }
                               >
                                 <div className="flex flex-nowrap items-center gap-2 whitespace-nowrap">
-                                  <CommercialInvoiceCompletionBadge
-                                    completed={completed}
+                                  <CommercialInvoiceCollectionStatusBadge
+                                    status={invoice.estadoCobro}
                                   />
                                   {!completed && canModify ? (
                                     <CommercialInvoiceCompleteActionButton
@@ -716,16 +705,6 @@ export function CommercialInvoicesManager() {
                                 </div>
                               </td>
                               <td className="px-5 py-3.5 text-card-foreground whitespace-nowrap">
-                                <span className="font-mono text-sm">
-                                  {invoice.printerCount}
-                                </span>
-                                <span className="ml-1 text-xs text-muted">
-                                  {invoice.printerCount === 1
-                                    ? "impresora"
-                                    : "impresoras"}
-                                </span>
-                              </td>
-                              <td className="px-5 py-3.5 text-card-foreground">
                                 <div className="font-mono text-sm">
                                   {formatMoney(invoice.paidAmountTotal)}
                                   {invoice.montoTotal != null ? (
@@ -735,7 +714,7 @@ export function CommercialInvoicesManager() {
                                     </span>
                                   ) : null}
                                 </div>
-                                <div className="text-xs text-muted">
+                                <div className="mt-0.5 text-xs text-muted">
                                   {invoice.paymentCount} pago
                                   {invoice.paymentCount === 1 ? "" : "s"}
                                 </div>

@@ -616,7 +616,7 @@ export function UserFormDialog({
       ) : (
         <p className="rounded-lg border border-border bg-foreground/[0.02] px-3 py-3 text-sm text-muted">
           {form.role === "FINANCE"
-            ? "El rol Finanzas no requiere vinculación a distribuidora ni sucursal. Gestiona órdenes, pagos y asignaciones comerciales."
+            ? "El rol Finanzas no requiere vinculación a distribuidora ni sucursal. Su acceso se limita a cobranza, órdenes y pagos."
             : form.role === "SUPPORT"
               ? "El rol Soporte no requiere vinculación a distribuidora ni sucursal. Tiene alcance operativo global para asignación, clientes, enajenación y Tools."
               : "El rol SENIAT no requiere vinculación a distribuidora ni sucursal."}

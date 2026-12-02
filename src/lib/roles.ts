@@ -20,7 +20,7 @@ export const ROLE_DESCRIPTIONS: Record<Role, string> = {
     "Legacy — migrado a Técnico",
   SENIAT: "Solo lectura del libro fiscal (sin acceso al panel)",
   FINANCE:
-    "Dashboard de cobranza, órdenes y pagos comerciales; asignación de impresoras conectada a órdenes.",
+    "Dashboard de cobranza, órdenes y pagos comerciales; consulta de solo lectura de empresas e impresoras.",
   SUPPORT:
     "Soporte operativo global: asignación de impresoras, alta de clientes, enajenación y herramientas Tools.",
 };

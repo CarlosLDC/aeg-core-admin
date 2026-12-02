@@ -38,9 +38,9 @@ export function canModifyPrinterRecord(role: Role): boolean {
   return can(role, "printers", "update");
 }
 
-/** Asignar impresoras en lote o individual conectadas a órdenes (ADMIN, FINANCE, SUPPORT). */
+/** Asignar impresoras en lote o individual conectadas a órdenes (ADMIN y SUPPORT). */
 export function canAssignPrinters(role: Role): boolean {
-  return role === "ADMIN" || role === "FINANCE" || role === "SUPPORT";
+  return role === "ADMIN" || role === "SUPPORT";
 }
 
 /** Marcar orden nueva como pagada al 100 % o registrar pagos en el diálogo de asignación. */
