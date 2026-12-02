@@ -31,6 +31,8 @@ export type TableRowActionsMenuProps = {
     label: string;
     icon?: React.ReactNode;
     onClick: () => void;
+    className?: string;
+    disabled?: boolean;
   }>;
 };
 
@@ -264,8 +266,8 @@ export function TableRowActionsMenu({
             key={idx}
             type="button"
             role="menuitem"
-            disabled={rowBusy}
-            className={menuItemClass}
+            disabled={rowBusy || action.disabled}
+            className={cn(menuItemClass, "disabled:opacity-50", action.className)}
             onClick={() => {
               close();
               action.onClick();

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Cpu, Loader2, Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
 import {
   filterPrintersByQuickFilter,
   filterPrintersForBranch,
@@ -113,6 +113,8 @@ import {
   getPrinterStatusQuickAction,
 } from "@/lib/printer-quick-actions";
 import { isPrinterPendingMqttEnajenacion } from "@/lib/printer-enajenacion-ticket";
+import { buildPrinterRowCustomActions } from "@/components/printers/printer-row-custom-actions";
+import { useStopPrinterEnajenacion } from "@/hooks/use-stop-printer-enajenacion";
 import {
   excludeDistributorSelfClients,
   filterPrinterModelsForDistributor,
@@ -196,6 +198,13 @@ export function BranchPrintersTable({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const { stoppingId, stopEnajenacion } = useStopPrinterEnajenacion({
+    onStopped: (updated) => {
+      setAllPrinters((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item)),
+      );
+    },
+  });
   const [deleteBlocked, setDeleteBlocked] = useState<{
     printerId: number;
     printerLabel: string;
@@ -975,6 +984,17 @@ export function BranchPrintersTable({
                           printer,
                           canDispose: canDisposeAssigned,
                         });
+                        const rowCustomActions = buildPrinterRowCustomActions({
+                          printer,
+                          canDispose: canDisposeAssigned,
+                          isAdminOrSupport: isAdmin || isSupport,
+                          stoppingId,
+                          onStopEnajenacion: (target) =>
+                            void stopEnajenacion(target),
+                          canAssignSoftware,
+                          onManageSoftware: (target) =>
+                            setSoftwarePrinter(target),
+                        });
 
                         return (
                           <ClickableTableRow
@@ -999,23 +1019,7 @@ export function BranchPrintersTable({
                                         ? () => openEdit(printer)
                                         : undefined
                                     }
-                                    customActions={
-                                      canAssignSoftware
-                                        ? [
-                                            {
-                                              label: "Gestionar software",
-                                              icon: (
-                                                <Cpu
-                                                  className="size-4 shrink-0"
-                                                  aria-hidden
-                                                />
-                                              ),
-                                              onClick: () =>
-                                                setSoftwarePrinter(printer),
-                                            },
-                                          ]
-                                        : undefined
-                                    }
+                                    customActions={rowCustomActions}
                                     onDelete={
                                       canModify
                                         ? () => handleDelete(printer)

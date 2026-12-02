@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  canStopPrinterEnajenacion,
   formatPrinterTicketSectionJson,
   hasPrinterTicketConfig,
   isPrinterPendingMqttEnajenacion,
+  resolveStopEnajenacionTargetStatusLabel,
 } from "@/lib/printer-enajenacion-ticket";
 import type { PrinterResponse } from "@/types/printer";
 
@@ -71,5 +73,86 @@ describe("printer-enajenacion-ticket", () => {
     expect(formatPrinterTicketSectionJson({ lines: ["A", "B"] })).toBe(
       '{\n  "lines": [\n    "A",\n    "B"\n  ]\n}',
     );
+  });
+
+  it("evaluates stop enajenacion eligibility by status and role", () => {
+    const pendingPrinter = printer({
+      status: "asignada",
+      clientId: 10,
+      hasTicketConfig: true,
+    });
+    expect(
+      canStopPrinterEnajenacion(pendingPrinter, {
+        canDispose: true,
+        isAdminOrSupport: false,
+      }),
+    ).toBe(true);
+    expect(
+      canStopPrinterEnajenacion(pendingPrinter, {
+        canDispose: false,
+        isAdminOrSupport: false,
+      }),
+    ).toBe(false);
+
+    const plainAssigned = printer({
+      status: "asignada",
+      clientId: null,
+      hasTicketConfig: false,
+    });
+    expect(
+      canStopPrinterEnajenacion(plainAssigned, {
+        canDispose: true,
+        isAdminOrSupport: true,
+      }),
+    ).toBe(false);
+
+    const disposedPrinter = printer({
+      status: "enajenada",
+      clientId: 10,
+      hasTicketConfig: true,
+    });
+    expect(
+      canStopPrinterEnajenacion(disposedPrinter, {
+        canDispose: true,
+        isAdminOrSupport: true,
+      }),
+    ).toBe(true);
+    expect(
+      canStopPrinterEnajenacion(disposedPrinter, {
+        canDispose: true,
+        isAdminOrSupport: false,
+      }),
+    ).toBe(false);
+  });
+
+  it("resolves target status label when stopping enajenacion", () => {
+    expect(
+      resolveStopEnajenacionTargetStatusLabel(
+        printer({ status: "asignada", paid: true }),
+      ),
+    ).toBe("Asignada");
+    expect(
+      resolveStopEnajenacionTargetStatusLabel(
+        printer({ status: "enajenada", paid: true }),
+      ),
+    ).toBe("Asignada");
+    expect(
+      resolveStopEnajenacionTargetStatusLabel(
+        printer({
+          status: "en_consignacion",
+          paid: false,
+          facturaComercialEstadoCobro: "POR_FACTURAR",
+        }),
+      ),
+    ).toBe("En consignación");
+    expect(
+      resolveStopEnajenacionTargetStatusLabel(
+        printer({
+          status: "a_credito",
+          paid: false,
+          facturaComercialEstadoCobro: "PAGADO",
+        }),
+      ),
+    ).toBe("Asignada");
   });
 });

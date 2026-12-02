@@ -114,6 +114,14 @@ export async function disposePrinter(
   });
 }
 
+export async function stopPrinterEnajenacion(
+  id: number,
+): Promise<PrinterResponse> {
+  return apiFetch<PrinterResponse>(`${BASE}/${id}/detener-enajenacion`, {
+    method: "POST",
+  });
+}
+
 export async function authorizePrinterEnajenacion(
   id: number,
   body: PrinterEnajenacionAuthorizeRequest,

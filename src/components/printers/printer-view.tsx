@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Ban, BookOpen, Cpu, ExternalLink, ShieldCheck, Wrench } from "lucide-react";
+import { Ban, BookOpen, CircleStop, Cpu, ExternalLink, Loader2, ShieldCheck, Wrench } from "lucide-react";
 import { PrinterAssignmentDialog } from "@/components/printers/printer-assignment-dialog";
 import { PrinterCreateWizardDialog } from "@/components/printers/printer-create-wizard-dialog";
 import { PrinterCreditPaymentsSection } from "@/components/printers/printer-credit-payments-section";
@@ -78,7 +78,12 @@ import {
   isPrinterUnassigned,
   normalizePrinterStatus,
 } from "@/lib/printer-status";
-import { isPrinterPendingMqttEnajenacion } from "@/lib/printer-enajenacion-ticket";
+import {
+  canStopPrinterEnajenacion,
+  isPrinterPendingMqttEnajenacion,
+  PRINTER_STOP_ENAJENACION_LABEL,
+} from "@/lib/printer-enajenacion-ticket";
+import { useStopPrinterEnajenacion } from "@/hooks/use-stop-printer-enajenacion";
 import { getPrinterStatusQuickAction, getPrinterStatusBadgeTitle } from "@/lib/printer-quick-actions";
 import { assertPrinterInScope } from "@/lib/permissions/scope-access";
 import { useDistributorStaffBranchId } from "@/hooks/use-distributor-staff-branch-id";
@@ -201,6 +206,11 @@ export function PrinterView() {
   const [enajenacionRequestOpen, setEnajenacionRequestOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const { stoppingId, stopEnajenacion } = useStopPrinterEnajenacion({
+    onStopped: (updated) => {
+      setPrinter(updated);
+    },
+  });
   const [deleteBlocked, setDeleteBlocked] = useState<{
     printerId: number;
     printerLabel: string;
@@ -213,7 +223,7 @@ export function PrinterView() {
 
   const lockDistributor = isDistributor && distributorId != null;
   const canDisposeAssigned =
-    canDispose && (isAdmin || (isDistributor && distributorId != null));
+    canDispose && (isAdmin || isSupport || (isDistributor && distributorId != null));
   const distributorStaffBranchId = useDistributorStaffBranchId(
     isDistributor ? distributorId : null,
   );
@@ -1082,6 +1092,14 @@ export function PrinterView() {
   const showDecommission = Boolean(
     printer && isAdmin && canDecommissionStatus(printer.status),
   );
+  const showStopEnajenacion = Boolean(
+    printer &&
+    canStopPrinterEnajenacion(printer, {
+      canDispose: canDisposeAssigned,
+      isAdminOrSupport: isAdmin || isSupport,
+    }),
+  );
+  const stoppingEnajenacion = Boolean(printer && stoppingId === printer.id);
   const outlineBtn =
     "inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-foreground/5";
   const ghostBtn =
@@ -1110,6 +1128,7 @@ export function PrinterView() {
               (statusQuickAction ||
                 canManageSeals ||
                 canAssignSoftware ||
+                showStopEnajenacion ||
                 canModify ||
                 showDecommission ||
                 canDelete) ? (
@@ -1168,18 +1187,37 @@ export function PrinterView() {
                       : undefined
                   }
                   leadingActions={
-                    showDecommission ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDecommissionError(null);
-                          setDecommissionOpen(true);
-                        }}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-500/15 sm:order-5 dark:text-amber-200"
-                      >
-                        <Ban className="size-4 shrink-0" aria-hidden />
-                        Desincorporar
-                      </button>
+                    showStopEnajenacion || showDecommission ? (
+                      <>
+                        {showStopEnajenacion ? (
+                          <button
+                            type="button"
+                            disabled={stoppingEnajenacion}
+                            onClick={() => void stopEnajenacion(printer)}
+                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-500/15 disabled:opacity-50 sm:order-4 dark:text-amber-200"
+                          >
+                            {stoppingEnajenacion ? (
+                              <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
+                            ) : (
+                              <CircleStop className="size-4 shrink-0" aria-hidden />
+                            )}
+                            {PRINTER_STOP_ENAJENACION_LABEL}
+                          </button>
+                        ) : null}
+                        {showDecommission ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDecommissionError(null);
+                              setDecommissionOpen(true);
+                            }}
+                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-500/15 sm:order-5 dark:text-amber-200"
+                          >
+                            <Ban className="size-4 shrink-0" aria-hidden />
+                            Desincorporar
+                          </button>
+                        ) : null}
+                      </>
                     ) : undefined
                   }
                   onDelete={canDelete ? () => void handleDelete() : undefined}
