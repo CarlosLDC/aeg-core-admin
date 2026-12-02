@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useState } from "react";
-import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
+import { handleWizardFormKeyDown, useWizardEnterSubmit } from "@/lib/wizard-keyboard";
 import { FileCheck2, Loader2, Printer, X } from "lucide-react";
 import { FieldLabel } from "@/components/ui/field-label";
 import { FormDialogFooterBar } from "@/components/ui/form-dialog-footer";
@@ -67,6 +67,7 @@ export function PrinterModelFormDialog({
   onSubmit,
 }: PrinterModelFormDialogProps) {
   const formId = useId();
+  useWizardEnterSubmit(open, formId, saving);
   const [form, setForm] = useState<PrinterModelFormValues>(emptyForm);
   const [step, setStep] = useState<WizardStep>(1);
   const [localError, setLocalError] = useState<string | null>(null);

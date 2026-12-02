@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
-import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
+import { handleWizardFormKeyDown, useWizardEnterSubmit } from "@/lib/wizard-keyboard";
 import {
   Building2,
   Loader2,
@@ -199,6 +199,7 @@ export function UserFormDialog({
   onSubmit,
 }: UserFormDialogProps) {
   const formId = useId();
+  useWizardEnterSubmit(open, formId, saving);
   const [step, setStep] = useState<WizardStep>(1);
   const [stepError, setStepError] = useState<string | null>(null);
   const [form, setForm] = useState<UserFormValues>(emptyForm);

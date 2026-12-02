@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useId, useMemo, useState } from "react";
-import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
+import { handleWizardFormKeyDown, useWizardEnterSubmit } from "@/lib/wizard-keyboard";
 import { Banknote, Loader2, ReceiptText, X } from "lucide-react";
 import { CommercialInvoiceCollectionStatusBadge } from "@/components/commercial-invoices/commercial-invoice-badges";
 import { PaymentReceiptScan } from "@/components/commercial-payments/payment-receipt-scan";
@@ -80,6 +80,7 @@ function CommercialPaymentFormDialogContent({
   onSubmit,
 }: Omit<CommercialPaymentFormDialogProps, "open">) {
   const formId = useId();
+  useWizardEnterSubmit(true, formId, saving);
   const titleId = useId();
   const [form, setForm] = useState<CommercialPaymentFormValues>(() =>
     mode === "edit" && payment

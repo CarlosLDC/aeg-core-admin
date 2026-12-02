@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useState } from "react";
-import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
+import { handleWizardFormKeyDown, useWizardEnterSubmit } from "@/lib/wizard-keyboard";
 import { CalendarClock, Loader2, Stamp, X } from "lucide-react";
 import { FieldLabel } from "@/components/ui/field-label";
 import { FormDialogFooterBar } from "@/components/ui/form-dialog-footer";
@@ -71,6 +71,7 @@ export function SealFormDialog({
   onSubmit,
 }: SealFormDialogProps) {
   const formId = useId();
+  useWizardEnterSubmit(open, formId, saving);
   const titleId = useId();
   const [form, setForm] = useState<SealFormValues>(emptySealForm());
   const [step, setStep] = useState<WizardStep>(1);

@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useState } from "react";
-import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
+import { handleWizardFormKeyDown, useWizardEnterSubmit } from "@/lib/wizard-keyboard";
 import { Building2, Loader2, MapPin, Phone, X } from "lucide-react";
 import {
   ClientFormFields,
@@ -93,6 +93,7 @@ export function ClientCreateDialog({
   onSubmit,
 }: ClientCreateDialogProps) {
   const formId = useId();
+  useWizardEnterSubmit(open, formId, saving);
   const [step, setStep] = useState<WizardStep>(0);
   const [inputMode, setInputMode] = useState<"ai" | "manual">("manual");
   const [form, setForm] = useState<ClientOnboardingValues>(emptyForm);

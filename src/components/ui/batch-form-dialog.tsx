@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, type ReactNode } from "react";
-import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
+import { handleWizardFormKeyDown, useWizardEnterSubmit } from "@/lib/wizard-keyboard";
 import type { LucideIcon } from "lucide-react";
 import { Loader2, X } from "lucide-react";
 import { FormDialogFooterBar } from "@/components/ui/form-dialog-footer";
@@ -51,9 +51,11 @@ export function BatchFormDialog({
   children,
   footer,
 }: BatchFormDialogProps) {
+  const isWizard = steps != null && steps.length > 0;
+  useWizardEnterSubmit(open && isWizard, formId, busy);
+
   if (!open) return null;
 
-  const isWizard = steps != null && steps.length > 0;
   const stepIndex = Math.min(Math.max(activeStep, 1), steps?.length ?? 1) - 1;
   const stepSubtitle = isWizard ? steps[stepIndex]?.subtitle : description;
 

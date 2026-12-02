@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
-import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
+import { handleWizardFormKeyDown, useWizardEnterSubmit } from "@/lib/wizard-keyboard";
 import {
   Cpu,
   FileCode2,
@@ -117,6 +117,7 @@ export function FirmwareUploadDialog({
   onSubmit,
 }: FirmwareUploadDialogProps) {
   const formId = useId();
+  useWizardEnterSubmit(open, formId, saving);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<WizardStep>(1);
   const [form, setForm] = useState<FirmwareUploadValues>(emptyForm);

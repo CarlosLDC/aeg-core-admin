@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
+import { handleWizardFormKeyDown, useWizardEnterSubmit } from "@/lib/wizard-keyboard";
 import { Building2, Loader2, MapPin, Phone, X } from "lucide-react";
 import {
   ClientFormFields,
@@ -91,6 +91,7 @@ export function ClientEditDialog({
   onClose,
   onSubmit,
 }: ClientEditDialogProps) {
+  useWizardEnterSubmit(open, "client-edit-wizard-form", saving);
   const [step, setStep] = useState<WizardStep>(1);
   const [form, setForm] = useState<ClientOnboardingValues>(emptyForm);
   const [stepError, setStepError] = useState<string | null>(null);

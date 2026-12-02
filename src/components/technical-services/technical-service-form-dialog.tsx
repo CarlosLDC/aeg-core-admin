@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useState } from "react";
-import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
+import { handleWizardFormKeyDown, useWizardEnterSubmit } from "@/lib/wizard-keyboard";
 import {
   ClipboardCheck,
   ClipboardList,
@@ -116,6 +116,7 @@ export function TechnicalServiceFormDialog({
   onSubmit,
 }: TechnicalServiceFormDialogProps) {
   const formId = useId();
+  useWizardEnterSubmit(open, formId, saving);
   const isWizard = true;
   const lockTechnicianField =
     mode === "create" && currentUserRole === "TECHNICIAN" && currentUserId != null;

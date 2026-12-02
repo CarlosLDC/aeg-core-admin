@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
-import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
+import { handleWizardFormKeyDown, useWizardEnterSubmit } from "@/lib/wizard-keyboard";
 import {
   Building2,
   FileText,
@@ -148,6 +148,7 @@ export function BranchCreateWizardDialog({
 }: BranchCreateWizardDialogProps) {
   const { user } = useAuth();
   const formId = useId();
+  useWizardEnterSubmit(open, formId, saving);
   const [step, setStep] = useState<WizardStep>(0);
   const [inputMode, setInputMode] = useState<"ai" | "manual">("manual");
   const [form, setForm] = useState<BranchWizardValues>(emptyBranchWizardForm);

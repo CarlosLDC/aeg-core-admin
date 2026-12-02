@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useState } from "react";
-import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
+import { handleWizardFormKeyDown, useWizardEnterSubmit } from "@/lib/wizard-keyboard";
 import {
   CalendarDays,
   ClipboardCheck,
@@ -100,6 +100,7 @@ export function AnnualInspectionFormDialog({
   onSubmit,
 }: AnnualInspectionFormDialogProps) {
   const formId = useId();
+  useWizardEnterSubmit(open, formId, saving);
   const isWizard = true;
   const lockInspectorField =
     mode === "create" &&

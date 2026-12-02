@@ -55,4 +55,23 @@ describe("handleWizardFormKeyDown", () => {
     handleWizardFormKeyDown(tab.event);
     expect(tab.requestSubmit).not.toHaveBeenCalled();
   });
+
+  it("ignores Enter originating from a nested portaled dialog", () => {
+    const formDialog = { id: "wizard-dialog" };
+    const nestedDialog = { id: "picker-dialog" };
+    const target = {
+      closest: (selector: string) =>
+        selector === '[aria-modal="true"]' ? nestedDialog : null,
+    } as unknown as HTMLElement;
+
+    const { event, requestSubmit } = makeKeyEvent(target, {
+      currentTarget: {
+        requestSubmit: vi.fn(),
+        closest: () => formDialog,
+      } as unknown as HTMLFormElement,
+    });
+
+    handleWizardFormKeyDown(event);
+    expect(requestSubmit).not.toHaveBeenCalled();
+  });
 });

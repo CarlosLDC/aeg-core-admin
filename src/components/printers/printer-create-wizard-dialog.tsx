@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
-import { handleWizardFormKeyDown } from "@/lib/wizard-keyboard";
+import { handleWizardFormKeyDown, useWizardEnterSubmit } from "@/lib/wizard-keyboard";
 import { Cpu, Link2, Loader2, Printer, X } from "lucide-react";
 import {
   PrinterWizardFields,
@@ -107,6 +107,7 @@ export function PrinterCreateWizardDialog({
   onSubmit,
 }: PrinterCreateWizardDialogProps) {
   const formId = useId();
+  useWizardEnterSubmit(open, formId, saving);
   const { user } = useAuth();
   const isDistributor = isDistributorPanelRole(user?.role);
   const toast = useToast();
