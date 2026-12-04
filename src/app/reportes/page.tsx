@@ -6,7 +6,7 @@ export default function ReportesPage() {
   return (
     <AdminShell
       title="Reportes SENIAT"
-      description="Descarga el reporte semanal, la declaración mensual y el libro de equipos."
+      description="Semanal, declaración del mes y libro de equipos."
     >
       <RoleGuard path="/reportes">
         <ReportsPanel />
