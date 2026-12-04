@@ -30,6 +30,7 @@ describe("navSectionsForRole", () => {
       "Equipos fiscales",
       "Comercial",
       "Operaciones",
+      "Herramientas",
       "Catálogos",
       "Administración",
     ]);
@@ -52,9 +53,31 @@ describe("navSectionsForRole", () => {
     ]);
   });
 
-  it("keeps Administración after Operaciones for ADMIN", () => {
+  it("splits field operations from tools under Operaciones and Herramientas", () => {
+    const sections = navSectionsForRole("ADMIN");
+    const operaciones = sections
+      .find((s) => s.title === "Operaciones")
+      ?.items.map((i) => i.href);
+    expect(operaciones).toEqual([
+      FISCAL_BOOK_ENTRY_PATH,
+      "/technical-services",
+      "/annual-inspections",
+      "/abnormalities",
+      "/reportes",
+    ]);
+
+    const herramientas = sections
+      .find((s) => s.title === "Herramientas")
+      ?.items.map((i) => i.href);
+    expect(herramientas).toEqual(["/tools", "/remoto"]);
+  });
+
+  it("keeps Administración after Operaciones and Herramientas for ADMIN", () => {
     const titles = navSectionsForRole("ADMIN").map((s) => s.title);
     expect(titles.indexOf("Operaciones")).toBeLessThan(
+      titles.indexOf("Herramientas"),
+    );
+    expect(titles.indexOf("Herramientas")).toBeLessThan(
       titles.indexOf("Administración"),
     );
   });

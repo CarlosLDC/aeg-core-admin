@@ -151,6 +151,11 @@ export const navSections: NavSection[] = [
         icon: FileSpreadsheet,
         roles: ["ADMIN"],
       },
+    ],
+  },
+  {
+    title: "Herramientas",
+    items: [
       {
         title: "Tools",
         href: "/tools",
