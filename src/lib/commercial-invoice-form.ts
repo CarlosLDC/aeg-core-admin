@@ -51,6 +51,8 @@ export const emptyCommercialInvoiceForm = (): CommercialInvoiceFormValues => ({
   modalidad: "VENTA",
   estadoCobro: "PAGADO",
   montoTotal: "",
+  facturacionAutomatica: false,
+  montoMinimo: "",
 });
 
 export function commercialInvoiceToFormValues(
@@ -62,12 +64,12 @@ export function commercialInvoiceToFormValues(
     modalidad: COMMERCIAL_INVOICE_MODALITIES.includes(invoice.modalidad)
       ? invoice.modalidad
       : "VENTA",
-    estadoCobro: COMMERCIAL_INVOICE_COLLECTION_STATUSES.includes(
-      invoice.estadoCobro,
-    )
+    estadoCobro: COMMERCIAL_INVOICE_COLLECTION_STATUSES.includes(invoice.estadoCobro)
       ? invoice.estadoCobro
       : "PAGADO",
     montoTotal: invoice.montoTotal != null ? String(invoice.montoTotal) : "",
+    facturacionAutomatica: Boolean(invoice.facturacionAutomatica),
+    montoMinimo: invoice.montoMinimo != null ? String(invoice.montoMinimo) : "",
   };
 }
 
@@ -117,8 +119,11 @@ export function isCommercialInvoiceCompleted(
   invoice: Pick<
     CommercialInvoiceResponse,
     "completada" | "numeroFactura" | "montoTotal" | "empresaId"
-  >,
+  > & { facturacionAutomatica?: boolean },
 ): boolean {
+  if (invoice.facturacionAutomatica) {
+    return invoice.montoTotal != null && invoice.empresaId != null;
+  }
   if (typeof invoice.completada === "boolean") {
     return invoice.completada;
   }
@@ -134,14 +139,16 @@ export function getCommercialInvoiceMissingFields(
   invoice: Pick<
     CommercialInvoiceResponse,
     "numeroFactura" | "montoTotal" | "empresaId"
-  >,
+  > & { facturacionAutomatica?: boolean },
 ): {
   missingNumeroFactura: boolean;
   missingMontoTotal: boolean;
   missingEmpresa: boolean;
 } {
   return {
-    missingNumeroFactura: !invoice.numeroFactura?.trim(),
+    missingNumeroFactura: invoice.facturacionAutomatica
+      ? false
+      : !invoice.numeroFactura?.trim(),
     missingMontoTotal: invoice.montoTotal == null,
     missingEmpresa: invoice.empresaId == null,
   };

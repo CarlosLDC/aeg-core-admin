@@ -89,6 +89,8 @@ describe("printer-authorize-enajenacion", () => {
       modalidad: "VENTA",
       estadoCobro: "PENDIENTE_PAGO",
       montoTotal: "",
+      facturacionAutomatica: false,
+      montoMinimo: "",
     });
     expect(emptyAuthorizeNewInvoiceForm(null)).toEqual({
       numeroFactura: "",
@@ -96,6 +98,8 @@ describe("printer-authorize-enajenacion", () => {
       modalidad: "VENTA",
       estadoCobro: "PENDIENTE_PAGO",
       montoTotal: "",
+      facturacionAutomatica: false,
+      montoMinimo: "",
     });
   });
 
@@ -174,6 +178,8 @@ describe("printer-authorize-enajenacion", () => {
           modalidad: "VENTA",
           estadoCobro: "PENDIENTE_PAGO",
           montoTotal: "950.25",
+          facturacionAutomatica: false,
+          montoMinimo: "",
         },
       }),
     ).toEqual({

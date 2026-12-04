@@ -104,9 +104,7 @@ function CommercialPaymentFormDialogContent({
         value: String(inv.id),
         label: formatCommercialInvoiceTitle(inv),
         description: inv.empresaNombre ?? inv.clienteComercialNombre ?? undefined,
-        badge: (
-          <CommercialInvoiceCollectionStatusBadge status={inv.estadoCobro} />
-        ),
+        badge: <CommercialInvoiceCollectionStatusBadge status={inv.estadoCobro} />,
         searchText: [
           String(inv.id),
           inv.numeroFactura,
@@ -179,9 +177,7 @@ function CommercialPaymentFormDialogContent({
                 id={titleId}
                 className="text-base font-semibold leading-snug text-card-foreground sm:text-lg"
               >
-                {mode === "create"
-                  ? "Nuevo pago comercial"
-                  : "Editar pago comercial"}
+                {mode === "create" ? "Nuevo pago comercial" : "Editar pago comercial"}
               </h2>
               <p className="mt-1 text-sm text-muted">{stepSubtitle(step)}</p>
             </div>
@@ -356,7 +352,9 @@ function CommercialPaymentFormDialogContent({
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block">
-                    <FieldLabel>Monto</FieldLabel>
+                    <FieldLabel>
+                      {selectedInvoice?.facturacionAutomatica ? "Monto (USD)" : "Monto"}
+                    </FieldLabel>
                     <input
                       type="number"
                       min={0}
@@ -377,6 +375,11 @@ function CommercialPaymentFormDialogContent({
                     {fieldErrors.monto ? (
                       <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">
                         {fieldErrors.monto}
+                      </span>
+                    ) : selectedInvoice?.facturacionAutomatica ? (
+                      <span className="mt-1 block text-xs text-muted">
+                        Este monto en USD es el que suma al saldo para facturar. La tasa
+                        y la moneda original quedan registradas aparte.
                       </span>
                     ) : null}
                   </label>

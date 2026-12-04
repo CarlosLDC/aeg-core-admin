@@ -26,6 +26,13 @@ export const commercialInvoiceFormSchema = z.object({
       (value) => parseInvoiceAmount(value) !== "invalid",
       "Ingresa un monto numérico mayor o igual a 0.",
     ),
+  facturacionAutomatica: z.boolean(),
+  montoMinimo: z
+    .string()
+    .refine(
+      (value) => parseInvoiceAmount(value) !== "invalid",
+      "Ingresa un monto numérico mayor o igual a 0.",
+    ),
 });
 
 export type CommercialInvoiceFormSchemaValues = z.infer<

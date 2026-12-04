@@ -43,6 +43,7 @@ import {
 import {
   completeCommercialInvoice,
   createCommercialInvoice,
+  enableAutomaticBillingFromForm,
   getCommercialInvoicesErrorMessage,
 } from "@/lib/commercial-invoices-api";
 import { toCommercialPaymentRequest } from "@/lib/commercial-payment-form";
@@ -271,6 +272,15 @@ export function FinanceDashboard() {
     setInvoiceFormError(null);
     try {
       const created = await createCommercialInvoice(bodyOrError);
+      if (values.facturacionAutomatica) {
+        try {
+          await enableAutomaticBillingFromForm(created.id, values);
+        } catch (billingErr) {
+          toast.error(
+            `La orden se creó, pero no se activó la facturación por seriales. ${getCommercialInvoicesErrorMessage(billingErr)}`,
+          );
+        }
+      }
       toast.success(
         `Orden ${formatCommercialInvoiceTitle(created)} creada.`,
         { href: commercialInvoicePath(created.id) },

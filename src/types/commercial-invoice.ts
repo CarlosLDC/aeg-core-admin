@@ -6,8 +6,7 @@ export const COMMERCIAL_INVOICE_MODALITIES = [
   "MUESTRA_SENIAT",
 ] as const;
 
-export type CommercialInvoiceModality =
-  (typeof COMMERCIAL_INVOICE_MODALITIES)[number];
+export type CommercialInvoiceModality = (typeof COMMERCIAL_INVOICE_MODALITIES)[number];
 
 export const COMMERCIAL_INVOICE_COLLECTION_STATUSES = [
   "PAGADO",
@@ -38,6 +37,8 @@ export type CommercialInvoiceResponse = {
   paidAmountTotal: number;
   printerCount: number;
   completada?: boolean;
+  facturacionAutomatica?: boolean;
+  montoMinimo?: number | null;
 };
 
 export type CommercialInvoiceCompleteRequest = {
@@ -60,6 +61,8 @@ export type CommercialInvoiceFormValues = {
   modalidad: CommercialInvoiceModality;
   estadoCobro: CommercialInvoiceCollectionStatus;
   montoTotal: string;
+  facturacionAutomatica: boolean;
+  montoMinimo: string;
 };
 
 export type CommercialInvoicePrintersRequest = {

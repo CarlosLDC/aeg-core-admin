@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { X } from "lucide-react";
+import { BooleanToggle } from "@/components/ui/boolean-toggle";
 import { FieldLabel } from "@/components/ui/field-label";
 import { FormDialogFooter } from "@/components/ui/form-dialog-footer";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -41,9 +42,7 @@ type CommercialInvoiceFormDialogProps = {
   onSubmit: (values: CommercialInvoiceFormValues) => void;
 };
 
-export function CommercialInvoiceFormDialog(
-  props: CommercialInvoiceFormDialogProps,
-) {
+export function CommercialInvoiceFormDialog(props: CommercialInvoiceFormDialogProps) {
   if (!props.open) return null;
   return <CommercialInvoiceFormDialogContent {...props} />;
 }
@@ -107,9 +106,7 @@ function CommercialInvoiceFormDialogContent({
             value: String(c.id),
             label,
             description: c.rif ? `RIF: ${c.rif}` : undefined,
-            searchText: [String(c.id), c.businessName, c.rif]
-              .filter(Boolean)
-              .join(" "),
+            searchText: [String(c.id), c.businessName, c.rif].filter(Boolean).join(" "),
           };
         })
         .sort((a, b) => a.label.localeCompare(b.label, "es")),
@@ -126,8 +123,14 @@ function CommercialInvoiceFormDialogContent({
     }
     if (!parsed.success) return;
     setFieldErrors({});
-    onSubmit(form);
+    onSubmit(
+      mode === "create" && form.facturacionAutomatica
+        ? { ...form, numeroFactura: "" }
+        : form,
+    );
   }
+
+  const automaticOnCreate = mode === "create" && form.facturacionAutomatica;
 
   const disabled = saving || catalogLoading;
   const inputClass = formFieldInputClass;
@@ -150,17 +153,14 @@ function CommercialInvoiceFormDialogContent({
         <div className="shrink-0 border-b border-border px-4 py-4 sm:px-6">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2
-                id={titleId}
-                className="text-lg font-semibold text-card-foreground"
-              >
-                {mode === "create"
-                  ? "Nueva orden"
-                  : "Editar orden"}
+              <h2 id={titleId} className="text-lg font-semibold text-card-foreground">
+                {mode === "create" ? "Nueva orden" : "Editar orden"}
               </h2>
               <p className="mt-1 text-sm text-muted">
                 {mode === "create"
-                  ? "Registra empresa, modalidad y estado de cobro. El número y el monto pueden completarlos Finanzas después."
+                  ? automaticOnCreate
+                    ? "La orden se factura por serial al abonar y despachar. El número legal se asigna después, en cada factura emitida."
+                    : "Registra empresa, modalidad y estado de cobro. El número y el monto pueden completarlos Finanzas después."
                   : "Actualiza número de orden, empresa, modalidad, estado de cobro y monto."}
               </p>
             </div>
@@ -191,38 +191,107 @@ function CommercialInvoiceFormDialogContent({
               </p>
             )}
 
+            {mode === "create" ? (
+              <fieldset className="space-y-4 rounded-xl border border-border p-4">
+                <legend className="px-1 text-sm font-semibold text-card-foreground">
+                  Facturación por seriales
+                </legend>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-muted">
+                    Facturar por seriales al abonar y despachar.
+                  </p>
+                  <BooleanToggle
+                    value={form.facturacionAutomatica}
+                    disabled={saving}
+                    falseLabel="Manual"
+                    trueLabel="Por seriales"
+                    ariaLabel="Facturar por seriales al abonar y despachar"
+                    onChange={(facturacionAutomatica) => {
+                      setForm((current) => ({
+                        ...current,
+                        facturacionAutomatica,
+                        numeroFactura: facturacionAutomatica
+                          ? ""
+                          : current.numeroFactura,
+                      }));
+                    }}
+                  />
+                </div>
+                {automaticOnCreate ? (
+                  <label className="block">
+                    <FieldLabel>Mínimo abonado para poder despachar</FieldLabel>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      inputMode="decimal"
+                      value={form.montoMinimo}
+                      disabled={saving}
+                      onChange={(e) => {
+                        setForm((current) => ({
+                          ...current,
+                          montoMinimo: e.target.value,
+                        }));
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          montoMinimo: undefined,
+                        }));
+                      }}
+                      className={cn(inputClass, "font-mono")}
+                      placeholder="Opcional"
+                    />
+                    <span className="mt-1 block text-xs text-muted">
+                      Es el abono que tiene que existir antes de crear una guía.
+                    </span>
+                    {fieldErrors.montoMinimo ? (
+                      <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">
+                        {fieldErrors.montoMinimo}
+                      </span>
+                    ) : null}
+                  </label>
+                ) : null}
+              </fieldset>
+            ) : null}
+
             <fieldset className="space-y-4 rounded-xl border border-border p-4">
               <legend className="px-1 text-sm font-semibold text-card-foreground">
                 Datos de la orden
               </legend>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block">
-                  <FieldLabel>Número de orden</FieldLabel>
-                  <input
-                    type="text"
-                    maxLength={30}
-                    value={form.numeroFactura}
-                    disabled={saving}
-                    onChange={(e) => {
-                      setForm((f) => ({
-                        ...f,
-                        numeroFactura: e.target.value,
-                      }));
-                      setFieldErrors((prev) => ({
-                        ...prev,
-                        numeroFactura: undefined,
-                      }));
-                    }}
-                    className={cn(inputClass, "font-mono")}
-                    placeholder="FAC-000123"
-                  />
-                  {fieldErrors.numeroFactura ? (
-                    <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">
-                      {fieldErrors.numeroFactura}
-                    </span>
-                  ) : null}
-                </label>
+                {automaticOnCreate ? null : (
+                  <label className="block">
+                    <FieldLabel>Número de orden</FieldLabel>
+                    <input
+                      type="text"
+                      maxLength={30}
+                      value={form.numeroFactura}
+                      disabled={saving}
+                      onChange={(e) => {
+                        setForm((f) => ({
+                          ...f,
+                          numeroFactura: e.target.value,
+                        }));
+                        setFieldErrors((prev) => ({
+                          ...prev,
+                          numeroFactura: undefined,
+                        }));
+                      }}
+                      className={cn(inputClass, "font-mono")}
+                      placeholder="FAC-000123"
+                    />
+                    {fieldErrors.numeroFactura ? (
+                      <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">
+                        {fieldErrors.numeroFactura}
+                      </span>
+                    ) : mode === "edit" && invoice?.facturacionAutomatica ? (
+                      <span className="mt-1 block text-xs text-muted">
+                        Este número comparte el espacio con las facturas
+                        emitidas de la orden.
+                      </span>
+                    ) : null}
+                  </label>
+                )}
 
                 <label className="block">
                   <FieldLabel>Monto total (opcional)</FieldLabel>
@@ -340,8 +409,8 @@ function CommercialInvoiceFormDialogContent({
                     invoice?.estadoCobro !== "PAGADO" &&
                     form.estadoCobro === "PAGADO" ? (
                     <span className="mt-1 block text-xs text-muted">
-                      Al guardar como Pagado, las impresoras vinculadas en estatus
-                      A crédito pasarán a Enajenada.
+                      Al guardar como Pagado, las impresoras vinculadas en estatus A
+                      crédito pasarán a Enajenada.
                     </span>
                   ) : null}
                 </label>

@@ -53,6 +53,7 @@ import {
 import {
   completeCommercialInvoice,
   createCommercialInvoice,
+  enableAutomaticBillingFromForm,
   deleteCommercialInvoice,
   fetchCommercialInvoices,
   getCommercialInvoicesErrorMessage,
@@ -341,6 +342,15 @@ export function CompanyCommercialInvoicesTable({
     try {
       if (dialog === "create") {
         const created = await createCommercialInvoice(bodyOrError);
+        if (values.facturacionAutomatica) {
+          try {
+            await enableAutomaticBillingFromForm(created.id, values);
+          } catch (billingErr) {
+            toast.error(
+              `La orden se creó, pero no se activó la facturación por seriales. ${getCommercialInvoicesErrorMessage(billingErr)}`,
+            );
+          }
+        }
         toast.success(
           `Orden ${formatCommercialInvoiceTitle(created)} creada.`,
           { href: commercialInvoicePath(created.id) },

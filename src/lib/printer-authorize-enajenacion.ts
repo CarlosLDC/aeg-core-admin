@@ -79,6 +79,8 @@ export function emptyAuthorizeNewInvoiceForm(
     modalidad: "VENTA",
     estadoCobro: "PENDIENTE_PAGO",
     montoTotal: "",
+    facturacionAutomatica: false,
+    montoMinimo: "",
   };
 }
 

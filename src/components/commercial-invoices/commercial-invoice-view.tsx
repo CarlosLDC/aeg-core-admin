@@ -9,16 +9,18 @@ import {
   CommercialInvoiceCompletionBadge,
   CommercialInvoiceModalityBadge,
 } from "@/components/commercial-invoices/commercial-invoice-badges";
+import { AutomaticBillingCard } from "@/components/commercial-invoices/automatic-billing-card";
+import { BillingProgress } from "@/components/commercial-invoices/billing-progress";
 import { CommercialInvoiceCompleteDialog } from "@/components/commercial-invoices/commercial-invoice-complete-dialog";
 import { CommercialInvoiceFormDialog } from "@/components/commercial-invoices/commercial-invoice-form-dialog";
+import { CommercialInvoiceItemsSection } from "@/components/commercial-invoices/commercial-invoice-items-section";
 import { CommercialInvoicePrintersDialog } from "@/components/commercial-invoices/commercial-invoice-printers-dialog";
+import { DispatchGuidesSection } from "@/components/commercial-invoices/dispatch-guides-section";
+import { EmittedInvoicesSection } from "@/components/commercial-invoices/emitted-invoices-section";
 import { CommercialPaymentFormDialog } from "@/components/commercial-payments/commercial-payment-form-dialog";
 import { CommercialPaymentMethodBadge } from "@/components/commercial-payments/commercial-payment-method-badge";
 import { PrinterStatusBadge } from "@/components/printers/printer-status-badge";
-import {
-  DetailField,
-  DetailSection,
-} from "@/components/resource-view/detail-fields";
+import { DetailField, DetailSection } from "@/components/resource-view/detail-fields";
 import {
   DetailSectionsPager,
   type DetailPagerStep,
@@ -45,9 +47,18 @@ import {
   toCommercialInvoiceRequest,
 } from "@/lib/commercial-invoice-form";
 import {
+  billingBalanceUsd,
+  billingEmissionMessage,
+  billingProgress,
+  newEmittedSerials,
+} from "@/lib/commercial-billing";
+import {
   completeCommercialInvoice,
   deleteCommercialInvoice,
   fetchCommercialInvoiceById,
+  fetchCommercialInvoiceItems,
+  fetchDispatchGuides,
+  fetchEmittedInvoices,
   getCommercialInvoicesErrorMessage,
   markCommercialInvoiceAsPaid,
   syncCommercialInvoicePrinters,
@@ -76,6 +87,11 @@ import {
 } from "@/lib/resource-routes";
 import { hrefForCompany } from "@/lib/table-foreign-hrefs";
 import type {
+  CommercialInvoiceItemResponse,
+  DispatchGuideResponse,
+  EmittedInvoiceResponse,
+} from "@/types/commercial-billing";
+import type {
   CommercialInvoiceCompleteRequest,
   CommercialInvoiceFormValues,
   CommercialInvoiceResponse,
@@ -96,20 +112,15 @@ export function CommercialInvoiceView() {
 
   const canModify = user ? canModifyCommercialInvoiceRecord(user.role) : false;
   const canDelete = user ? canDeleteCommercialInvoiceRecord(user.role) : false;
-  const canCreatePayment = user
-    ? canCreateCommercialPaymentRecord(user.role)
-    : false;
-  const canModifyPayment = user
-    ? canModifyCommercialPaymentRecord(user.role)
-    : false;
-  const canDeletePayment = user
-    ? canDeleteCommercialPaymentRecord(user.role)
-    : false;
+  const canCreatePayment = user ? canCreateCommercialPaymentRecord(user.role) : false;
+  const canModifyPayment = user ? canModifyCommercialPaymentRecord(user.role) : false;
+  const canDeletePayment = user ? canDeleteCommercialPaymentRecord(user.role) : false;
 
-  const [invoice, setInvoice] = useState<CommercialInvoiceResponse | null>(
-    null,
-  );
+  const [invoice, setInvoice] = useState<CommercialInvoiceResponse | null>(null);
   const [payments, setPayments] = useState<CommercialPaymentResponse[]>([]);
+  const [items, setItems] = useState<CommercialInvoiceItemResponse[]>([]);
+  const [guides, setGuides] = useState<DispatchGuideResponse[]>([]);
+  const [emittedInvoices, setEmittedInvoices] = useState<EmittedInvoiceResponse[]>([]);
   const [printers, setPrinters] = useState<PrinterResponse[]>([]);
   const [models, setModels] = useState<PrinterModelResponse[]>([]);
   const [printersLoading, setPrintersLoading] = useState(true);
@@ -127,36 +138,41 @@ export function CommercialInvoiceView() {
 
   const [printersDialogOpen, setPrintersDialogOpen] = useState(false);
   const [savingPrinters, setSavingPrinters] = useState(false);
-  const [printersFormError, setPrintersFormError] = useState<string | null>(
-    null,
-  );
-  const [unlinkingPrinterId, setUnlinkingPrinterId] = useState<number | null>(
-    null,
-  );
+  const [printersFormError, setPrintersFormError] = useState<string | null>(null);
+  const [unlinkingPrinterId, setUnlinkingPrinterId] = useState<number | null>(null);
 
-  const [paymentDialog, setPaymentDialog] = useState<"create" | "edit" | null>(
-    null,
-  );
+  const [paymentDialog, setPaymentDialog] = useState<"create" | "edit" | null>(null);
   const [selectedPayment, setSelectedPayment] =
     useState<CommercialPaymentResponse | null>(null);
   const [savingPayment, setSavingPayment] = useState(false);
   const [paymentFormError, setPaymentFormError] = useState<string | null>(null);
-  const [deletingPaymentId, setDeletingPaymentId] = useState<number | null>(
-    null,
-  );
+  const [deletingPaymentId, setDeletingPaymentId] = useState<number | null>(null);
 
   const reloadAll = useCallback(async () => {
-    if (id == null) return;
+    if (id == null) return null;
     try {
-      const [invoiceData, paymentsData, printersData, modelsData] =
-        await Promise.all([
-          fetchCommercialInvoiceById(id),
-          fetchCommercialPayments(id),
-          fetchPrinters().catch(() => null),
-          fetchPrinterModels().catch(() => null),
-        ]);
+      const [
+        invoiceData,
+        paymentsData,
+        itemsData,
+        guidesData,
+        emittedData,
+        printersData,
+        modelsData,
+      ] = await Promise.all([
+        fetchCommercialInvoiceById(id),
+        fetchCommercialPayments(id),
+        fetchCommercialInvoiceItems(id),
+        fetchDispatchGuides(id),
+        fetchEmittedInvoices(id),
+        fetchPrinters().catch(() => null),
+        fetchPrinterModels().catch(() => null),
+      ]);
       setInvoice(invoiceData);
       setPayments(paymentsData);
+      setItems(itemsData);
+      setGuides(guidesData);
+      setEmittedInvoices(emittedData);
       if (printersData != null) {
         setPrinters(printersData);
       }
@@ -165,8 +181,10 @@ export function CommercialInvoiceView() {
       }
       setPrintersLoading(false);
       setError(null);
+      return emittedData;
     } catch (err) {
       setError(getCommercialInvoicesErrorMessage(err));
+      return null;
     }
   }, [id]);
 
@@ -177,16 +195,29 @@ export function CommercialInvoiceView() {
     let active = true;
     void (async () => {
       try {
-        const [invoiceData, paymentsData, printersData, modelsData] =
-          await Promise.all([
-            fetchCommercialInvoiceById(id),
-            fetchCommercialPayments(id),
-            fetchPrinters().catch(() => null),
-            fetchPrinterModels().catch(() => null),
-          ]);
+        const [
+          invoiceData,
+          paymentsData,
+          itemsData,
+          guidesData,
+          emittedData,
+          printersData,
+          modelsData,
+        ] = await Promise.all([
+          fetchCommercialInvoiceById(id),
+          fetchCommercialPayments(id),
+          fetchCommercialInvoiceItems(id),
+          fetchDispatchGuides(id),
+          fetchEmittedInvoices(id),
+          fetchPrinters().catch(() => null),
+          fetchPrinterModels().catch(() => null),
+        ]);
         if (!active) return;
         setInvoice(invoiceData);
         setPayments(paymentsData);
+        setItems(itemsData);
+        setGuides(guidesData);
+        setEmittedInvoices(emittedData);
         if (printersData != null) {
           setPrinters(printersData);
         }
@@ -296,25 +327,48 @@ export function CommercialInvoiceView() {
     setSavingPayment(true);
     setPaymentFormError(null);
 
+    const beforeEmitted = emittedInvoices;
     try {
       if (paymentDialog === "create") {
         const created = await createCommercialPayment(bodyOrError);
+        setPaymentDialog(null);
+        setSelectedPayment(null);
+        const emittedAfter = await reloadAll();
+        const emission = billingEmissionMessage(
+          newEmittedSerials(beforeEmitted, emittedAfter ?? []),
+        );
+        if (invoice?.facturacionAutomatica) {
+          toast.success(
+            emission
+              ? `Pago comercial registrado. ${emission}`
+              : "Pago comercial registrado.",
+            { href: commercialPaymentPath(created.id) },
+          );
+          return;
+        }
         toast.success("Pago comercial registrado.", {
           href: commercialPaymentPath(created.id),
         });
-        setPaymentDialog(null);
-        setSelectedPayment(null);
         router.push(commercialPaymentPath(created.id));
         return;
       } else if (selectedPayment) {
         await updateCommercialPayment(selectedPayment.id, bodyOrError);
-        toast.success("Pago comercial actualizado.", {
-          href: commercialPaymentPath(selectedPayment.id),
-        });
+        const emittedAfter = await reloadAll();
+        const emission = billingEmissionMessage(
+          newEmittedSerials(beforeEmitted, emittedAfter ?? []),
+        );
+        toast.success(
+          emission
+            ? `Pago comercial actualizado. ${emission}`
+            : "Pago comercial actualizado.",
+          { href: commercialPaymentPath(selectedPayment.id) },
+        );
       }
       setPaymentDialog(null);
       setSelectedPayment(null);
-      await reloadAll();
+      if (paymentDialog !== "edit") {
+        await reloadAll();
+      }
     } catch (err) {
       const message = getCommercialPaymentsErrorMessage(err);
       setPaymentFormError(message);
@@ -334,10 +388,13 @@ export function CommercialInvoiceView() {
       const refLabel = payment.referencia
         ? `con referencia ${payment.referencia}`
         : `#${payment.id}`;
+      const emittedNotice = invoice?.facturacionAutomatica
+        ? " Las facturas ya emitidas siguen vigentes."
+        : "";
       if (
         !(await confirm({
           title: "Confirmar",
-          message: `¿Eliminar el pago comercial ${refLabel}?`,
+          message: `¿Eliminar el pago comercial ${refLabel}?${emittedNotice}`,
           destructive: true,
           requireConfirmationText: confirmValue,
         }))
@@ -355,7 +412,7 @@ export function CommercialInvoiceView() {
         setDeletingPaymentId(null);
       }
     },
-    [canDeletePayment, confirm, reloadAll, toast],
+    [canDeletePayment, confirm, invoice?.facturacionAutomatica, reloadAll, toast],
   );
 
   async function handlePrintersSubmit(printerIds: number[]) {
@@ -369,10 +426,7 @@ export function CommercialInvoiceView() {
     setPrintersFormError(null);
 
     try {
-      const updated = await syncCommercialInvoicePrinters(
-        invoice.id,
-        printerIds,
-      );
+      const updated = await syncCommercialInvoicePrinters(invoice.id, printerIds);
       setInvoice(updated);
       toast.success(
         `Impresoras actualizadas (${updated.printerCount} ${updated.printerCount === 1 ? "vinculada" : "vinculadas"}).`,
@@ -407,10 +461,7 @@ export function CommercialInvoiceView() {
       }
       setUnlinkingPrinterId(printer.id);
       try {
-        const updated = await unlinkCommercialInvoicePrinter(
-          invoice.id,
-          printer.id,
-        );
+        const updated = await unlinkCommercialInvoicePrinter(invoice.id, printer.id);
         setInvoice(updated);
         toast.success(`Impresora ${printer.fiscalSerial} desvinculada.`);
         await reloadAll();
@@ -492,10 +543,9 @@ export function CommercialInvoiceView() {
       const updated = await completeCommercialInvoice(invoice.id, body);
       setInvoice(updated);
       setCompleteOpen(false);
-      toast.success(
-        `Orden ${formatCommercialInvoiceTitle(updated)} completada.`,
-        { href: commercialInvoicePath(updated.id) },
-      );
+      toast.success(`Orden ${formatCommercialInvoiceTitle(updated)} completada.`, {
+        href: commercialInvoicePath(updated.id),
+      });
       await reloadAll();
     } catch (err) {
       const message = getCommercialInvoicesErrorMessage(err);
@@ -512,12 +562,21 @@ export function CommercialInvoiceView() {
     const printersTabCount = printersLoading
       ? invoice.printerCount
       : invoicePrinters.length;
+    const automatic = Boolean(invoice.facturacionAutomatica);
+    const saldoFacturar = billingBalanceUsd(invoice.paidAmountTotal, emittedInvoices);
 
-    return [
-      {
-        id: "invoice",
-        label: "Factura",
-        content: (
+    const invoiceStep: DetailPagerStep = {
+      id: "invoice",
+      label: automatic ? "Orden" : "Factura",
+      content: (
+        <>
+          <div className="mb-4">
+            <AutomaticBillingCard
+              invoice={invoice}
+              canModify={canModify}
+              onChanged={reloadAll}
+            />
+          </div>
           <DetailSection title="Orden" layout="quad">
             <DetailField
               label="Número de orden"
@@ -526,27 +585,17 @@ export function CommercialInvoiceView() {
             />
             <DetailField
               label="Empresa"
-              value={
-                invoice.empresaNombre ??
-                invoice.clienteComercialNombre ??
-                "—"
-              }
-              href={
-                user ? hrefForCompany(invoice.empresaId, user.role) : undefined
-              }
+              value={invoice.empresaNombre ?? invoice.clienteComercialNombre ?? "—"}
+              href={user ? hrefForCompany(invoice.empresaId, user.role) : undefined}
             />
             <DetailField
               label="Modalidad"
-              value={
-                <CommercialInvoiceModalityBadge modality={invoice.modalidad} />
-              }
+              value={<CommercialInvoiceModalityBadge modality={invoice.modalidad} />}
             />
             <DetailField
               label="Estado de cobro"
               value={
-                <CommercialInvoiceCollectionStatusBadge
-                  status={invoice.estadoCobro}
-                />
+                <CommercialInvoiceCollectionStatusBadge status={invoice.estadoCobro} />
               }
             />
             <DetailField
@@ -577,6 +626,12 @@ export function CommercialInvoiceView() {
                   : "—"
               }
             />
+            {automatic ? (
+              <DetailField
+                label="Saldo para facturar"
+                value={formatMoney(saldoFacturar)}
+              />
+            ) : null}
             <DetailField
               label="Pagos registrados"
               value={String(invoice.paymentCount)}
@@ -589,8 +644,8 @@ export function CommercialInvoiceView() {
             {canModify && invoice.estadoCobro !== "PAGADO" ? (
               <div className="col-span-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                 <p className="text-xs text-muted">
-                  Al marcar como pagada, las impresoras vinculadas en estatus A
-                  crédito pasarán a Enajenada.
+                  Al marcar como pagada, las impresoras vinculadas en estatus A crédito
+                  pasarán a Enajenada.
                 </p>
                 <button
                   type="button"
@@ -607,231 +662,287 @@ export function CommercialInvoiceView() {
                 </button>
               </div>
             ) : null}
+            {automatic ? (
+              <p className="col-span-4 text-xs text-muted">
+                El saldo pendiente es el total de la orden menos los abonos. El saldo
+                para facturar es lo abonado menos las facturas ya emitidas.
+              </p>
+            ) : null}
           </DetailSection>
-        ),
-      },
-      {
-        id: "payments",
-        label: `Pagos (${payments.length})`,
-        content: (
-          <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        </>
+      ),
+    };
+
+    const paymentsStep: DetailPagerStep = {
+      id: "payments",
+      label: `Pagos (${payments.length})`,
+      content: (
+        <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
               <h3 className="text-sm font-semibold text-card-foreground">
                 Pagos comerciales registrados
               </h3>
-              {canCreatePayment ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedPayment(null);
-                    setPaymentFormError(null);
-                    setPaymentDialog("create");
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground transition-opacity hover:opacity-90"
-                >
-                  <Plus className="size-3.5" aria-hidden />
-                  Registrar pago
-                </button>
+              {automatic ? (
+                <p className="mt-1 text-xs text-muted">
+                  El motor usa el monto en USD. La tasa y la moneda original quedan
+                  registradas aparte.
+                </p>
               ) : null}
             </div>
+            {canCreatePayment ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedPayment(null);
+                  setPaymentFormError(null);
+                  setPaymentDialog("create");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground transition-opacity hover:opacity-90"
+              >
+                <Plus className="size-3.5" aria-hidden />
+                Registrar pago
+              </button>
+            ) : null}
+          </div>
 
-            {payments.length === 0 ? (
-              <p className="mt-4 text-sm text-muted">
-                Aún no hay pagos comerciales registrados para esta factura.
-              </p>
-            ) : (
-              <div className="mt-4 overflow-x-auto rounded-lg border border-border">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border bg-foreground/[0.02] text-muted">
-                      <th className="px-4 py-2.5 font-medium">
-                        Método / Banco
-                      </th>
-                      <th className="px-4 py-2.5 font-medium">Monto</th>
-                      <th className="px-4 py-2.5 font-medium">Referencia</th>
-                      <th className="px-4 py-2.5 font-medium">
-                        Cuenta destino
-                      </th>
-                      <th className="px-4 py-2.5 font-medium">Fecha de pago</th>
-                      <th className="px-4 py-2.5 font-medium">Notas</th>
-                      <th className="px-4 py-2.5 font-medium">
-                        Registrado por
-                      </th>
-                      <th className="px-4 py-2.5 text-right font-medium">
-                        Acciones
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {payments.map((payment) => (
+          {payments.length === 0 ? (
+            <p className="mt-4 text-sm text-muted">
+              Aún no hay pagos comerciales registrados para esta factura.
+            </p>
+          ) : (
+            <div className="mt-4 overflow-x-auto rounded-lg border border-border">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-foreground/[0.02] text-muted">
+                    <th className="px-4 py-2.5 font-medium">Método / Banco</th>
+                    <th className="px-4 py-2.5 font-medium">Monto</th>
+                    <th className="px-4 py-2.5 font-medium">Referencia</th>
+                    <th className="px-4 py-2.5 font-medium">Cuenta destino</th>
+                    <th className="px-4 py-2.5 font-medium">Fecha de pago</th>
+                    <th className="px-4 py-2.5 font-medium">Notas</th>
+                    <th className="px-4 py-2.5 font-medium">Registrado por</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {payments.map((payment) => (
+                    <ClickableTableRow
+                      key={payment.id}
+                      href={commercialPaymentPath(payment.id)}
+                    >
+                      <td className="px-4 py-2.5">
+                        <CommercialPaymentMethodBadge method={payment.metodoBanco} />
+                      </td>
+                      <td className="px-4 py-2.5 font-medium whitespace-nowrap text-card-foreground">
+                        {formatMoney(payment.monto)}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-muted">
+                        <TruncatedText mono maxClassName="max-w-[160px]">
+                          {payment.referencia ?? "—"}
+                        </TruncatedText>
+                      </td>
+                      <td className="px-4 py-2.5 text-muted">
+                        <TruncatedText maxClassName="max-w-[160px]">
+                          {payment.cuentaDestino ?? "—"}
+                        </TruncatedText>
+                      </td>
+                      <td className="px-4 py-2.5 whitespace-nowrap text-muted">
+                        {formatDate(payment.fechaPago ?? payment.createdAt)}
+                      </td>
+                      <td className="px-4 py-2.5 text-muted">
+                        <TruncatedText maxClassName="max-w-[180px]">
+                          {payment.notas ?? "—"}
+                        </TruncatedText>
+                      </td>
+                      <td className="px-4 py-2.5 whitespace-nowrap text-muted">
+                        {payment.registeredByName ?? "—"}
+                      </td>
+                      <td className="px-4 py-2.5" data-row-click="ignore">
+                        <TableRowActionsMenu
+                          viewHref={commercialPaymentPath(payment.id)}
+                          viewLabel={`Ver pago #${payment.id}`}
+                          onEdit={
+                            canModifyPayment
+                              ? () => {
+                                  setSelectedPayment(payment);
+                                  setPaymentFormError(null);
+                                  setPaymentDialog("edit");
+                                }
+                              : undefined
+                          }
+                          onDelete={
+                            canDeletePayment
+                              ? () => void handleDeletePayment(payment)
+                              : undefined
+                          }
+                          deleting={deletingPaymentId === payment.id}
+                        />
+                      </td>
+                    </ClickableTableRow>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ),
+    };
+
+    const printersStep: DetailPagerStep = {
+      id: "printers",
+      label: `Impresoras (${printersTabCount})`,
+      content: (
+        <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold text-card-foreground">
+              Impresoras asociadas
+            </h3>
+            {canModify ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setPrintersFormError(null);
+                  setPrintersDialogOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground transition-opacity hover:opacity-90"
+              >
+                <Plus className="size-3.5" aria-hidden />
+                Asociar impresoras
+              </button>
+            ) : null}
+          </div>
+
+          {printersLoading ? (
+            <p className="mt-4 text-sm text-muted">Cargando impresoras…</p>
+          ) : invoicePrinters.length === 0 ? (
+            <p className="mt-4 text-sm text-muted">
+              Aún no hay impresoras asociadas a esta factura.
+            </p>
+          ) : (
+            <div className="mt-4 overflow-x-auto rounded-lg border border-border">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-foreground/[0.02] text-muted">
+                    <th className="px-4 py-2.5 font-medium">Serial fiscal</th>
+                    <th className="px-4 py-2.5 font-medium">Modelo</th>
+                    <th className="px-4 py-2.5 font-medium">Estatus</th>
+                    <th className="px-4 py-2.5 font-medium">Caja</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoicePrinters.map((printer) => {
+                    const isProtected =
+                      printer.status === "a_credito" ||
+                      (printer.status === "en_consignacion" &&
+                        Boolean(printer.enajenacionAutorizada));
+                    return (
                       <ClickableTableRow
-                        key={payment.id}
-                        href={commercialPaymentPath(payment.id)}
+                        key={printer.id}
+                        href={printerPath(printer.id)}
                       >
+                        <td className="px-4 py-2.5 font-mono font-medium whitespace-nowrap text-card-foreground">
+                          {printer.fiscalSerial}
+                        </td>
+                        <td className="px-4 py-2.5 text-muted">
+                          {modelLabelById.get(printer.modelId) ??
+                            `Modelo #${printer.modelId}`}
+                        </td>
                         <td className="px-4 py-2.5">
-                          <CommercialPaymentMethodBadge
-                            method={payment.metodoBanco}
-                          />
-                        </td>
-                        <td className="px-4 py-2.5 font-medium whitespace-nowrap text-card-foreground">
-                          {formatMoney(payment.monto)}
-                        </td>
-                        <td className="px-4 py-2.5 font-mono text-muted">
-                          <TruncatedText mono maxClassName="max-w-[160px]">
-                            {payment.referencia ?? "—"}
-                          </TruncatedText>
-                        </td>
-                        <td className="px-4 py-2.5 text-muted">
-                          <TruncatedText maxClassName="max-w-[160px]">
-                            {payment.cuentaDestino ?? "—"}
-                          </TruncatedText>
+                          <PrinterStatusBadge status={printer.status} />
                         </td>
                         <td className="px-4 py-2.5 whitespace-nowrap text-muted">
-                          {formatDate(payment.fechaPago ?? payment.createdAt)}
+                          {printer.boxNumber != null
+                            ? formatInventoryBoxLabel(printer.boxNumber)
+                            : "—"}
                         </td>
-                        <td className="px-4 py-2.5 text-muted">
-                          <TruncatedText maxClassName="max-w-[180px]">
-                            {payment.notas ?? "—"}
-                          </TruncatedText>
-                        </td>
-                        <td className="px-4 py-2.5 whitespace-nowrap text-muted">
-                          {payment.registeredByName ?? "—"}
-                        </td>
-                        <td
-                          className="px-4 py-2.5"
-                          data-row-click="ignore"
-                        >
+                        <td className="px-4 py-2.5" data-row-click="ignore">
                           <TableRowActionsMenu
-                            viewHref={commercialPaymentPath(payment.id)}
-                            viewLabel={`Ver pago #${payment.id}`}
-                            onEdit={
-                              canModifyPayment
-                                ? () => {
-                                    setSelectedPayment(payment);
-                                    setPaymentFormError(null);
-                                    setPaymentDialog("edit");
-                                  }
-                                : undefined
-                            }
+                            viewHref={printerPath(printer.id)}
+                            viewLabel={`Ver impresora ${printer.fiscalSerial}`}
                             onDelete={
-                              canDeletePayment
-                                ? () => void handleDeletePayment(payment)
+                              canModify && !isProtected
+                                ? () => void handleUnlinkPrinter(printer)
                                 : undefined
                             }
-                            deleting={deletingPaymentId === payment.id}
+                            deleteLabel="Desvincular"
+                            deleting={unlinkingPrinterId === printer.id}
                           />
                         </td>
                       </ClickableTableRow>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        ),
-      },
-      {
-        id: "printers",
-        label: `Impresoras (${printersTabCount})`,
-        content: (
-          <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-sm font-semibold text-card-foreground">
-                Impresoras asociadas
-              </h3>
-              {canModify ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPrintersFormError(null);
-                    setPrintersDialogOpen(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-accent-foreground transition-opacity hover:opacity-90"
-                >
-                  <Plus className="size-3.5" aria-hidden />
-                  Asociar impresoras
-                </button>
-              ) : null}
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
+          )}
+        </section>
+      ),
+    };
 
-            {printersLoading ? (
-              <p className="mt-4 text-sm text-muted">Cargando impresoras…</p>
-            ) : invoicePrinters.length === 0 ? (
-              <p className="mt-4 text-sm text-muted">
-                Aún no hay impresoras asociadas a esta factura.
-              </p>
-            ) : (
-              <div className="mt-4 overflow-x-auto rounded-lg border border-border">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border bg-foreground/[0.02] text-muted">
-                      <th className="px-4 py-2.5 font-medium">
-                        Serial fiscal
-                      </th>
-                      <th className="px-4 py-2.5 font-medium">Modelo</th>
-                      <th className="px-4 py-2.5 font-medium">Estatus</th>
-                      <th className="px-4 py-2.5 font-medium">Caja</th>
-                      <th className="px-4 py-2.5 text-right font-medium">
-                        Acciones
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invoicePrinters.map((printer) => {
-                      const isProtected =
-                        printer.status === "a_credito" ||
-                        (printer.status === "en_consignacion" &&
-                          Boolean(printer.enajenacionAutorizada));
-                      return (
-                        <ClickableTableRow
-                          key={printer.id}
-                          href={printerPath(printer.id)}
-                        >
-                          <td className="px-4 py-2.5 font-mono font-medium whitespace-nowrap text-card-foreground">
-                            {printer.fiscalSerial}
-                          </td>
-                          <td className="px-4 py-2.5 text-muted">
-                            {modelLabelById.get(printer.modelId) ??
-                              `Modelo #${printer.modelId}`}
-                          </td>
-                          <td className="px-4 py-2.5">
-                            <PrinterStatusBadge status={printer.status} />
-                          </td>
-                          <td className="px-4 py-2.5 whitespace-nowrap text-muted">
-                            {printer.boxNumber != null
-                              ? formatInventoryBoxLabel(printer.boxNumber)
-                              : "—"}
-                          </td>
-                          <td
-                            className="px-4 py-2.5"
-                            data-row-click="ignore"
-                          >
-                            <TableRowActionsMenu
-                              viewHref={printerPath(printer.id)}
-                              viewLabel={`Ver impresora ${printer.fiscalSerial}`}
-                              onDelete={
-                                canModify && !isProtected
-                                  ? () => void handleUnlinkPrinter(printer)
-                                  : undefined
-                              }
-                              deleteLabel="Desvincular"
-                              deleting={unlinkingPrinterId === printer.id}
-                            />
-                          </td>
-                        </ClickableTableRow>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        ),
-      },
+    const linesStep: DetailPagerStep = {
+      id: "lines",
+      label: `Líneas (${items.length})`,
+      content: (
+        <CommercialInvoiceItemsSection
+          invoiceId={invoice.id}
+          items={items}
+          models={models}
+          canModify={canModify}
+          onChanged={reloadAll}
+        />
+      ),
+    };
+
+    const dispatchStep: DetailPagerStep = {
+      id: "dispatch",
+      label: `Despacho (${guides.length})`,
+      content: (
+        <DispatchGuidesSection
+          invoice={invoice}
+          items={items}
+          guides={guides}
+          emitted={emittedInvoices}
+          printers={invoicePrinters}
+          models={models}
+          canModify={canModify}
+          onChanged={reloadAll}
+        />
+      ),
+    };
+
+    const emittedStep: DetailPagerStep = {
+      id: "emitted",
+      label: `Facturas (${emittedInvoices.length})`,
+      content: (
+        <EmittedInvoicesSection
+          invoiceId={invoice.id}
+          emitted={emittedInvoices}
+          canModify={canModify}
+          onChanged={reloadAll}
+        />
+      ),
+    };
+
+    if (!automatic) {
+      return [invoiceStep, paymentsStep, printersStep];
+    }
+    return [
+      invoiceStep,
+      linesStep,
+      printersStep,
+      paymentsStep,
+      dispatchStep,
+      emittedStep,
     ];
   }, [
     invoice,
     payments,
+    items,
+    guides,
+    emittedInvoices,
+    models,
     canCreatePayment,
     canModifyPayment,
     canDeletePayment,
@@ -845,11 +956,11 @@ export function CommercialInvoiceView() {
     modelLabelById,
     unlinkingPrinterId,
     handleUnlinkPrinter,
+    reloadAll,
     user,
   ]);
 
-  const effectiveError =
-    id == null ? "Identificador de orden no válido." : error;
+  const effectiveError = id == null ? "Identificador de orden no válido." : error;
   const effectiveLoading = id != null && loading;
 
   return (
@@ -857,9 +968,7 @@ export function CommercialInvoiceView() {
       <ResourceViewShell
         backHref={commercialInvoicesListPath}
         backLabel="Volver a órdenes"
-        title={
-          invoice ? formatCommercialInvoiceTitle(invoice) : "Orden"
-        }
+        title={invoice ? formatCommercialInvoiceTitle(invoice) : "Orden"}
         subtitle={invoice?.clienteComercialNombre ?? undefined}
         loading={effectiveLoading}
         error={effectiveError}
@@ -891,8 +1000,24 @@ export function CommercialInvoiceView() {
           ) : undefined
         }
       >
+        {invoice && invoice.facturacionAutomatica ? (
+          <div className="mb-4">
+            <BillingProgress
+              steps={billingProgress({
+                itemCount: items.length,
+                printerCount: invoice.printerCount,
+                paymentCount: invoice.paymentCount,
+                guideCount: guides.length,
+                emitted: emittedInvoices,
+              })}
+            />
+          </div>
+        ) : null}
         {invoice && (
-          <DetailSectionsPager key={invoice.id} steps={detailSteps} />
+          <DetailSectionsPager
+            key={`${invoice.id}-${invoice.facturacionAutomatica ? "serial" : "manual"}`}
+            steps={detailSteps}
+          />
         )}
       </ResourceViewShell>
 

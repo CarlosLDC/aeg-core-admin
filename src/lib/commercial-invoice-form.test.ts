@@ -36,6 +36,8 @@ describe("commercial-invoice-form", () => {
       modalidad: "CONSIGNACION",
       estadoCobro: "PAGO_PARCIAL",
       montoTotal: "900.5",
+      facturacionAutomatica: false,
+      montoMinimo: "",
     });
 
     expect(req).toEqual({
@@ -52,6 +54,8 @@ describe("commercial-invoice-form", () => {
       modalidad: "VENTA",
       estadoCobro: "PAGADO",
       montoTotal: "  ",
+      facturacionAutomatica: false,
+      montoMinimo: "",
     });
     expect(reqNoAmount).toEqual({
       numeroFactura: "FAC-2026-02",
@@ -70,6 +74,8 @@ describe("commercial-invoice-form", () => {
         modalidad: "VENTA",
         estadoCobro: "PAGADO",
         montoTotal: "",
+        facturacionAutomatica: false,
+        montoMinimo: "",
       }),
     ).toMatchObject({
       numeroFactura: null,
@@ -84,6 +90,8 @@ describe("commercial-invoice-form", () => {
         modalidad: "VENTA",
         estadoCobro: "PAGADO",
         montoTotal: "",
+        facturacionAutomatica: false,
+        montoMinimo: "",
       }),
     ).toMatch(/empresa es obligatoria/i);
 
@@ -94,6 +102,8 @@ describe("commercial-invoice-form", () => {
         modalidad: "VENTA",
         estadoCobro: "PAGADO",
         montoTotal: "-10",
+        facturacionAutomatica: false,
+        montoMinimo: "",
       }),
     ).toMatch(/monto total debe ser/i);
   });
@@ -115,6 +125,8 @@ describe("commercial-invoice-form", () => {
       paymentCount: 1,
       paidAmountTotal: 120,
       printerCount: 2,
+      facturacionAutomatica: true,
+      montoMinimo: 250,
     });
 
     expect(values).toEqual({
@@ -123,6 +135,8 @@ describe("commercial-invoice-form", () => {
       modalidad: "PRESTAMO",
       estadoCobro: "PENDIENTE_PAGO",
       montoTotal: "1200",
+      facturacionAutomatica: true,
+      montoMinimo: "250",
     });
   });
 
@@ -163,5 +177,24 @@ describe("commercial-invoice-form", () => {
       missingMontoTotal: true,
       missingEmpresa: false,
     });
+
+    expect(
+      isCommercialInvoiceCompleted({
+        facturacionAutomatica: true,
+        numeroFactura: null,
+        montoTotal: 500,
+        empresaId: 1,
+        completada: false,
+      }),
+    ).toBe(true);
+
+    expect(
+      getCommercialInvoiceMissingFields({
+        facturacionAutomatica: true,
+        numeroFactura: null,
+        montoTotal: 500,
+        empresaId: 1,
+      }).missingNumeroFactura,
+    ).toBe(false);
   });
 });
