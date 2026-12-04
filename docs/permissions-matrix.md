@@ -33,6 +33,7 @@ Los roles históricos `DISTRIBUTOR` y `SERVICE_CENTER` se consolidaron en `TECHN
 | software | ADMIN, TECHNICIAN | ADMIN | ADMIN | ADMIN | TECH: lectura de software para asociación a impresoras |
 | remoto | ADMIN | ADMIN | — | — | |
 | seniatExtract | ADMIN, TECHNICIAN | — | — | — | Solo API Next |
+| reports | ADMIN (`/reportes`) | — | — | — | Excel semanal, XML mensual y libro SENIAT |
 | uploads | Quien adjunta fotos en módulos permitidos | — | — | — | |
 
 ## Decisiones de negocio (v1)

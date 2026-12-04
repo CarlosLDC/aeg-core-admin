@@ -129,6 +129,9 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
     update: COMMERCIAL,
     delete: COMMERCIAL,
   },
+  reports: {
+    read: ADMIN_ONLY,
+  },
 };
 
 /** Roles permitidos para recurso × acción; vacío si la acción no aplica al recurso. */

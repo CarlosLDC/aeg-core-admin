@@ -94,6 +94,8 @@ describe("route permissions", () => {
     expect(canAccessRoute("ADMIN", "/seals")).toBe(true);
     expect(canAccessRoute("ADMIN", "/technical-services")).toBe(true);
     expect(canAccessRoute("ADMIN", "/annual-inspections")).toBe(true);
+    expect(canAccessRoute("ADMIN", "/reportes")).toBe(true);
+    expect(canAccessRoute("DISTRIBUTOR", "/reportes")).toBe(false);
     expect(canAccessRoute("ADMIN", "/commercial-invoices")).toBe(true);
     expect(canAccessRoute("ADMIN", "/commercial-payments")).toBe(true);
     expect(canAccessRoute("DISTRIBUTOR", "/commercial-invoices")).toBe(false);
@@ -117,6 +119,7 @@ describe("route permissions", () => {
     expect(canAccessRoute("FINANCE", "/technical-services")).toBe(false);
     expect(canAccessRoute("FINANCE", "/annual-inspections")).toBe(false);
     expect(canAccessRoute("FINANCE", "/abnormalities")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/reportes")).toBe(false);
     expect(canAccessRoute("FINANCE", "/remoto")).toBe(false);
     expect(canAccessRoute("FINANCE", "/fiscalizacion")).toBe(false);
     expect(canAccessRoute("FINANCE", "/reviews")).toBe(false);

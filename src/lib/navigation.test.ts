@@ -79,6 +79,8 @@ describe("navSectionsForRole", () => {
     expect(adminItems.some((i) => i.title === "Inspección anual")).toBe(true);
     expect(adminItems.some((i) => i.title === "Órdenes")).toBe(true);
     expect(adminItems.some((i) => i.title === "Pagos")).toBe(true);
+    expect(adminItems.some((i) => i.title === "Reportes SENIAT")).toBe(true);
+    expect(items.some((i) => i.title === "Reportes SENIAT")).toBe(false);
   });
 
   it("shows Libro fiscal for DISTRIBUTOR via admin handoff path", () => {

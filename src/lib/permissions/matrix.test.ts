@@ -35,6 +35,7 @@ describe("PERMISSION_MATRIX completeness", () => {
       remoto: ["read", "create"],
       seniatExtract: ["read", "create"],
       uploads: ["read", "create"],
+      reports: ["read"],
     };
 
     for (const resource of RESOURCES) {

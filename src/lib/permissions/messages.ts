@@ -22,6 +22,7 @@ export const RESOURCE_LABELS: Record<Resource, string> = {
   software: "software",
   commercialInvoices: "órdenes",
   commercialPayments: "pagos",
+  reports: "reportes SENIAT",
 };
 
 export const ACTION_LABELS: Record<Action, string> = {

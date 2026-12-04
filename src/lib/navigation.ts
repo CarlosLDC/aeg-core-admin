@@ -19,6 +19,7 @@ import {
   Cable,
   AppWindow,
   ReceiptText,
+  FileSpreadsheet,
   type LucideIcon,
 } from "lucide-react";
 import { FISCAL_BOOK_ENTRY_PATH } from "@/lib/safe-redirect";
@@ -142,6 +143,12 @@ export const navSections: NavSection[] = [
         title: "Anormalidades",
         href: "/abnormalities",
         icon: AlertTriangle,
+        roles: ["ADMIN"],
+      },
+      {
+        title: "Reportes SENIAT",
+        href: "/reportes",
+        icon: FileSpreadsheet,
         roles: ["ADMIN"],
       },
       {
