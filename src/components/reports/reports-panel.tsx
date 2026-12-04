@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Download, Loader2 } from "lucide-react";
-import { FieldLabel } from "@/components/ui/field-label";
+import { useState, type ReactNode } from "react";
+import { Download, FileSpreadsheet, FileText, Loader2, type LucideIcon } from "lucide-react";
 import { useToast } from "@/context/toast-provider";
-import { formatDate, todayIsoDate } from "@/lib/datetime-form";
+import { todayIsoDate } from "@/lib/datetime-form";
 import { downloadReport } from "@/lib/reports-api";
 import { addIsoDays, weeklyReportEnd } from "@/lib/report-period";
 import { formFieldInputClass } from "@/lib/toggle-button-styles";
@@ -18,8 +17,16 @@ function currentMonth(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
+function formatDay(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return "—";
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+const fieldWrapClass = "min-w-0 flex-1 lg:w-40 lg:flex-none";
+
 const downloadButtonClass =
-  "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:border-accent/40 hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 lg:w-32";
 
 export function ReportsPanel() {
   const toast = useToast();
@@ -46,56 +53,58 @@ export function ReportsPanel() {
 
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-      <li className="flex flex-col gap-4 p-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0 lg:pb-1">
-          <h2 className="text-sm font-semibold">Semanal</h2>
-          <p className="mt-1 text-sm text-muted">
-            Enajenaciones de la semana, por estado.
-          </p>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <label className="w-full sm:w-44">
-            <FieldLabel>Inicio</FieldLabel>
-            <input
-              type="date"
-              className={formFieldInputClass}
-              value={from}
-              onChange={(event) => setFrom(event.target.value)}
-            />
-          </label>
-          <p className="flex h-10 items-center text-sm text-muted tabular-nums">
-            Hasta {formatDate(weekEnd)}
-          </p>
-          <button
-            type="button"
-            className={cn(downloadButtonClass, "w-full sm:w-auto")}
-            disabled={busy !== null || !from}
-            onClick={() =>
-              void run(
-                "weekly",
-                `/api/reports/weekly?from=${from}&to=${weekEnd}`,
-                "reporte-semanal.xlsx",
-              )
-            }
-          >
-            {busy === "weekly" ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Download className="size-4" />
-            )}
-            Descargar
-          </button>
-        </div>
-      </li>
+      <ReportRow
+        icon={FileSpreadsheet}
+        title="Reporte semanal"
+        description="Enajenaciones de la semana, por estado."
+        format="XLSX"
+        controls={
+          <div className="flex items-end gap-2">
+            <label className={fieldWrapClass}>
+              <ControlLabel>Inicio</ControlLabel>
+              <input
+                type="date"
+                className={formFieldInputClass}
+                value={from}
+                onChange={(event) => setFrom(event.target.value)}
+              />
+            </label>
+            <span className="flex h-10 items-center text-muted" aria-hidden>
+              —
+            </span>
+            <div className={fieldWrapClass}>
+              <ControlLabel>Cierre</ControlLabel>
+              <div
+                className={cn(
+                  formFieldInputClass,
+                  "flex items-center bg-foreground/[0.03] tabular-nums text-card-foreground",
+                )}
+                aria-readonly="true"
+              >
+                {formatDay(weekEnd)}
+              </div>
+            </div>
+          </div>
+        }
+        busy={busy === "weekly"}
+        disabled={busy !== null || !from}
+        onDownload={() =>
+          void run(
+            "weekly",
+            `/api/reports/weekly?from=${from}&to=${weekEnd}`,
+            "reporte-semanal.xlsx",
+          )
+        }
+      />
 
-      <li className="flex flex-col gap-4 p-5 lg:flex-row lg:items-end lg:justify-between">
-        <div className="min-w-0 lg:pb-1">
-          <h2 className="text-sm font-semibold">Mensual</h2>
-          <p className="mt-1 text-sm text-muted">Declaración XML del mes.</p>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <label className="w-full sm:w-44">
-            <FieldLabel>Periodo</FieldLabel>
+      <ReportRow
+        icon={FileText}
+        title="Reporte mensual"
+        description="Declaración XML del proveedor."
+        format="XML"
+        controls={
+          <label className={fieldWrapClass}>
+            <ControlLabel>Periodo</ControlLabel>
             <input
               type="month"
               className={formFieldInputClass}
@@ -103,51 +112,99 @@ export function ReportsPanel() {
               onChange={(event) => setPeriod(event.target.value)}
             />
           </label>
-          <button
-            type="button"
-            className={cn(downloadButtonClass, "w-full sm:w-auto")}
-            disabled={busy !== null || !period}
-            onClick={() =>
-              void run(
-                "monthly",
-                `/api/reports/monthly?period=${period}`,
-                `reporte-mensual-${period}.xml`,
-              )
-            }
-          >
-            {busy === "monthly" ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Download className="size-4" />
-            )}
-            Descargar
-          </button>
-        </div>
-      </li>
+        }
+        busy={busy === "monthly"}
+        disabled={busy !== null || !period}
+        onDownload={() =>
+          void run(
+            "monthly",
+            `/api/reports/monthly?period=${period}`,
+            `reporte-mensual-${period}.xml`,
+          )
+        }
+      />
 
-      <li className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <ReportRow
+        icon={FileSpreadsheet}
+        title="Libro SENIAT"
+        description="Equipos, inspecciones, distribuidores y software."
+        format="XLSX"
+        align="center"
+        busy={busy === "seniat"}
+        disabled={busy !== null}
+        onDownload={() =>
+          void run("seniat", "/api/reports/seniat", "reporte-seniat.xlsx")
+        }
+      />
+    </ul>
+  );
+}
+
+function ReportRow({
+  icon: Icon,
+  title,
+  description,
+  format,
+  controls,
+  align = "end",
+  busy,
+  disabled,
+  onDownload,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  format: string;
+  controls?: ReactNode;
+  align?: "end" | "center";
+  busy: boolean;
+  disabled: boolean;
+  onDownload: () => void;
+}) {
+  return (
+    <li
+      className={cn(
+        "flex flex-col gap-5 px-5 py-5 lg:flex-row lg:justify-between lg:gap-10 lg:px-6",
+        align === "center" ? "lg:items-center" : "lg:items-end",
+      )}
+    >
+      <div className="flex min-w-0 items-start gap-3 lg:max-w-sm">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-accent">
+          <Icon className="size-4" aria-hidden />
+        </span>
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold">Libro SENIAT</h2>
-          <p className="mt-1 text-sm text-muted">
-            Equipos, inspecciones, distribuidores y software.
-          </p>
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-card-foreground">{title}</h2>
+            <span className="rounded bg-foreground/[0.05] px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-wider text-muted">
+              {format}
+            </span>
+          </div>
+          <p className="mt-0.5 text-sm leading-5 text-muted">{description}</p>
         </div>
+      </div>
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+        {controls}
         <button
           type="button"
-          className={cn(downloadButtonClass, "w-full sm:w-auto")}
-          disabled={busy !== null}
-          onClick={() =>
-            void run("seniat", "/api/reports/seniat", "reporte-seniat.xlsx")
-          }
+          className={downloadButtonClass}
+          disabled={disabled}
+          onClick={onDownload}
         >
-          {busy === "seniat" ? (
+          {busy ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
             <Download className="size-4" />
           )}
           Descargar
         </button>
-      </li>
-    </ul>
+      </div>
+    </li>
+  );
+}
+
+function ControlLabel({ children }: { children: ReactNode }) {
+  return (
+    <span className="mb-1.5 block text-xs font-medium text-muted">{children}</span>
   );
 }
