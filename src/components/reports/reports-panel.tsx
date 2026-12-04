@@ -23,10 +23,10 @@ function formatDay(isoDate: string): string {
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
-const fieldWrapClass = "min-w-0 flex-1 lg:w-40 lg:flex-none";
+const fieldWrapClass = "min-w-0 flex-1";
 
 const downloadButtonClass =
-  "inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 lg:w-32";
+  "inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50";
 
 export function ReportsPanel() {
   const toast = useToast();
@@ -52,8 +52,8 @@ export function ReportsPanel() {
   }
 
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-      <ReportRow
+    <ul className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-3 md:gap-5 [&>*]:h-full">
+      <ReportCard
         icon={FileSpreadsheet}
         title="Reporte semanal"
         description="Enajenaciones de la semana, por estado."
@@ -97,13 +97,13 @@ export function ReportsPanel() {
         }
       />
 
-      <ReportRow
+      <ReportCard
         icon={FileText}
         title="Reporte mensual"
         description="Declaración XML del proveedor."
         format="XML"
         controls={
-          <label className={fieldWrapClass}>
+          <label className="block min-w-0">
             <ControlLabel>Periodo</ControlLabel>
             <input
               type="month"
@@ -124,12 +124,11 @@ export function ReportsPanel() {
         }
       />
 
-      <ReportRow
+      <ReportCard
         icon={FileSpreadsheet}
         title="Libro SENIAT"
         description="Equipos, inspecciones, distribuidores y software."
         format="XLSX"
-        align="center"
         busy={busy === "seniat"}
         disabled={busy !== null}
         onDownload={() =>
@@ -140,13 +139,12 @@ export function ReportsPanel() {
   );
 }
 
-function ReportRow({
+function ReportCard({
   icon: Icon,
   title,
   description,
   format,
   controls,
-  align = "end",
   busy,
   disabled,
   onDownload,
@@ -156,24 +154,18 @@ function ReportRow({
   description: string;
   format: string;
   controls?: ReactNode;
-  align?: "end" | "center";
   busy: boolean;
   disabled: boolean;
   onDownload: () => void;
 }) {
   return (
-    <li
-      className={cn(
-        "flex flex-col gap-5 px-5 py-5 lg:flex-row lg:justify-between lg:gap-10 lg:px-6",
-        align === "center" ? "lg:items-center" : "lg:items-end",
-      )}
-    >
-      <div className="flex min-w-0 items-start gap-3 lg:max-w-sm">
+    <li className="flex h-full flex-col gap-5 rounded-xl border border-border bg-card p-5 shadow-sm">
+      <div className="flex min-w-0 items-start gap-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-accent">
           <Icon className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold text-card-foreground">{title}</h2>
             <span className="rounded bg-foreground/[0.05] px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-wider text-muted">
               {format}
@@ -183,7 +175,7 @@ function ReportRow({
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+      <div className="mt-auto flex flex-col gap-3">
         {controls}
         <button
           type="button"
