@@ -23,12 +23,12 @@ function formatDay(isoDate: string): string {
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
-const dateFieldClass = "min-w-0 w-full sm:w-40 sm:flex-none";
-const customsFieldClass = "min-w-0 w-full sm:w-28 sm:flex-none";
-const periodFieldClass = "min-w-0 w-full sm:w-56 sm:flex-none";
+const dateFieldClass = "w-40 min-w-40 max-w-40 shrink-0";
+const customsFieldClass = "w-28 min-w-28 max-w-28 shrink-0";
+const periodFieldClass = "w-56 min-w-56 max-w-56 shrink-0";
 
 const downloadButtonClass =
-  "inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 lg:w-32";
+  "inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-32";
 
 export function ReportsPanel() {
   const toast = useToast();
@@ -79,12 +79,12 @@ export function ReportsPanel() {
         description="Enajenaciones de la semana, por estado."
         format="XLSX"
         controls={
-          <div className="flex flex-wrap items-end gap-2">
+          <div className="flex w-max max-w-full flex-wrap items-end gap-2 lg:flex-nowrap">
             <label className={dateFieldClass}>
               <ControlLabel>Inicio</ControlLabel>
               <input
                 type="date"
-                className={formFieldInputClass}
+                className={cn(formFieldInputClass, "min-w-0")}
                 value={from}
                 onChange={(event) => setFrom(event.target.value)}
               />
@@ -164,7 +164,6 @@ export function ReportsPanel() {
         title="Libro SENIAT"
         description="Equipos, inspecciones, distribuidores y software."
         format="XLSX"
-        align="center"
         busy={busy === "seniat"}
         disabled={busy !== null}
         onDownload={() =>
@@ -181,7 +180,6 @@ function ReportRow({
   description,
   format,
   controls,
-  align = "end",
   busy,
   disabled,
   onDownload,
@@ -191,18 +189,12 @@ function ReportRow({
   description: string;
   format: string;
   controls?: ReactNode;
-  align?: "end" | "center";
   busy: boolean;
   disabled: boolean;
   onDownload: () => void;
 }) {
   return (
-    <li
-      className={cn(
-        "flex flex-col gap-5 px-5 py-5 lg:flex-row lg:justify-between lg:gap-10 lg:px-6",
-        align === "center" ? "lg:items-center" : "lg:items-end",
-      )}
-    >
+    <li className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-6">
       <div className="flex min-w-0 items-start gap-3 lg:max-w-sm">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-accent">
           <Icon className="size-4" aria-hidden />
@@ -218,7 +210,7 @@ function ReportRow({
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+      <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
         {controls}
         <button
           type="button"
