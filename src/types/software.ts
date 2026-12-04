@@ -17,6 +17,9 @@ export type SoftwareResponse = {
   external?: boolean;
   /** Distribuidores autorizados del software (Art. 46 h SENIAT). */
   distributors?: SoftwareDistributor[];
+  contactName?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
 };
 
 export type SoftwareRequest = {
@@ -28,4 +31,7 @@ export type SoftwareRequest = {
   developerRif?: string | null;
   external?: boolean;
   distributorCompanyIds?: number[];
+  contactName?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
 };

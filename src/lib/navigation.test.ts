@@ -50,6 +50,7 @@ describe("navSectionsForRole", () => {
       "/printer-models",
       "/firmware-versions",
       "/software",
+      "/spare-parts",
     ]);
   });
 

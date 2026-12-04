@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Download, FileSpreadsheet, FileText, Loader2, type LucideIcon } from "lucide-react";
 import { useToast } from "@/context/toast-provider";
 import { todayIsoDate } from "@/lib/datetime-form";
-import { downloadReport } from "@/lib/reports-api";
+import { downloadReport, fetchReportSettings } from "@/lib/reports-api";
 import { addIsoDays, weeklyReportEnd } from "@/lib/report-period";
 import { formFieldInputClass } from "@/lib/toggle-button-styles";
 import { cn } from "@/lib/utils";
@@ -32,8 +32,26 @@ export function ReportsPanel() {
   const toast = useToast();
   const [from, setFrom] = useState(() => addIsoDays(todayIsoDate(), -7));
   const [period, setPeriod] = useState(currentMonth);
+  const [customs, setCustoms] = useState("0");
   const [busy, setBusy] = useState<ReportKey | null>(null);
   const weekEnd = weeklyReportEnd(from);
+  const customsCount = /^\d+$/.test(customs) ? Number(customs) : null;
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchReportSettings()
+      .then((settings) => {
+        if (cancelled) return;
+        const stored = Number.isInteger(settings.customsInventory)
+          ? settings.customsInventory
+          : 0;
+        setCustoms(String(Math.max(0, stored)));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function run(key: ReportKey, path: string, fallback: string) {
     setBusy(key);
@@ -59,7 +77,8 @@ export function ReportsPanel() {
         description="Enajenaciones de la semana, por estado."
         format="XLSX"
         controls={
-          <div className="flex items-end gap-2">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-end gap-2">
             <label className={fieldWrapClass}>
               <ControlLabel>Inicio</ControlLabel>
               <input
@@ -84,14 +103,30 @@ export function ReportsPanel() {
                 {formatDay(weekEnd)}
               </div>
             </div>
+            </div>
+            <label className="block min-w-0">
+              <ControlLabel>En aduanas</ControlLabel>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                inputMode="numeric"
+                className={formFieldInputClass}
+                value={customs}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  if (next === "" || /^\d+$/.test(next)) setCustoms(next);
+                }}
+              />
+            </label>
           </div>
         }
         busy={busy === "weekly"}
-        disabled={busy !== null || !from}
+        disabled={busy !== null || !from || customsCount === null}
         onDownload={() =>
           void run(
             "weekly",
-            `/api/reports/weekly?from=${from}&to=${weekEnd}`,
+            `/api/reports/weekly?from=${from}&to=${weekEnd}&customs=${customsCount}`,
             "reporte-semanal.xlsx",
           )
         }

@@ -287,6 +287,9 @@ export function SoftwareView() {
               label="Registrado"
               value={formatDate(software.createdAt)}
             />
+            <DetailField label="Contacto" value={software.contactName || "—"} />
+            <DetailField label="Email" value={software.contactEmail || "—"} />
+            <DetailField label="Teléfono" value={software.contactPhone || "—"} />
             {software.external && (
               <>
                 <DetailField

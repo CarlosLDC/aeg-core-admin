@@ -33,6 +33,9 @@ export type SoftwareFormValues = {
   programmingLanguages: string[];
   operatingSystems: string[];
   distributorCompanyIds: number[];
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
 };
 
 export const INITIAL_SOFTWARE_FORM_VALUES: SoftwareFormValues = {
@@ -44,6 +47,9 @@ export const INITIAL_SOFTWARE_FORM_VALUES: SoftwareFormValues = {
   programmingLanguages: [],
   operatingSystems: [],
   distributorCompanyIds: [],
+  contactName: "",
+  contactEmail: "",
+  contactPhone: "",
 };
 
 export function getInitialSoftwareFormValues(
@@ -69,6 +75,9 @@ export function softwareToFormValues(
     programmingLanguages: software.programmingLanguages ?? [],
     operatingSystems: software.operatingSystems ?? [],
     distributorCompanyIds: (software.distributors ?? []).map((d) => d.id),
+    contactName: software.contactName ?? "",
+    contactEmail: software.contactEmail ?? "",
+    contactPhone: software.contactPhone ?? "",
   };
 }
 
@@ -114,5 +123,8 @@ export function toSoftwareRequest(
     programmingLanguages,
     operatingSystems,
     distributorCompanyIds: values.distributorCompanyIds || [],
+    contactName: values.contactName.trim() || null,
+    contactEmail: values.contactEmail.trim() || null,
+    contactPhone: values.contactPhone.trim() || null,
   };
 }

@@ -445,6 +445,24 @@ export const RESOURCE_FIELD_PARITY_SPECS: ResourceFieldParitySpec[] = [
         viewBindings: ["software.version"],
       },
       {
+        formLabels: ["Contacto"],
+        viewLabels: ["Contacto"],
+        formBindings: ["form.contactName"],
+        viewBindings: ["software.contactName"],
+      },
+      {
+        formLabels: ["Email"],
+        viewLabels: ["Email"],
+        formBindings: ["form.contactEmail"],
+        viewBindings: ["software.contactEmail"],
+      },
+      {
+        formLabels: ["Teléfono"],
+        viewLabels: ["Teléfono"],
+        formBindings: ["form.contactPhone"],
+        viewBindings: ["software.contactPhone"],
+      },
+      {
         formLabels: ["Tipo de desarrollo"],
         viewLabels: ["Tipo de desarrollo"],
         formBindings: ["form.external"],

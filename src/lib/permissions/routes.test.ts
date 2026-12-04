@@ -96,6 +96,9 @@ describe("route permissions", () => {
     expect(canAccessRoute("ADMIN", "/annual-inspections")).toBe(true);
     expect(canAccessRoute("ADMIN", "/reportes")).toBe(true);
     expect(canAccessRoute("DISTRIBUTOR", "/reportes")).toBe(false);
+    expect(canAccessRoute("ADMIN", "/spare-parts")).toBe(true);
+    expect(canAccessRoute("DISTRIBUTOR", "/spare-parts")).toBe(false);
+    expect(canAccessRoute("TECHNICIAN", "/spare-parts")).toBe(false);
     expect(canAccessRoute("ADMIN", "/commercial-invoices")).toBe(true);
     expect(canAccessRoute("ADMIN", "/commercial-payments")).toBe(true);
     expect(canAccessRoute("DISTRIBUTOR", "/commercial-invoices")).toBe(false);
@@ -116,6 +119,7 @@ describe("route permissions", () => {
     expect(canAccessRoute("FINANCE", "/printer-models")).toBe(false);
     expect(canAccessRoute("FINANCE", "/firmware-versions")).toBe(false);
     expect(canAccessRoute("FINANCE", "/software")).toBe(false);
+    expect(canAccessRoute("FINANCE", "/spare-parts")).toBe(false);
     expect(canAccessRoute("FINANCE", "/technical-services")).toBe(false);
     expect(canAccessRoute("FINANCE", "/annual-inspections")).toBe(false);
     expect(canAccessRoute("FINANCE", "/abnormalities")).toBe(false);

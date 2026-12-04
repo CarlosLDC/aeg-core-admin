@@ -174,6 +174,9 @@ export function PrinterCreateWizardDialog({
         developerRif: req.developerRif,
         external: req.external,
         distributorCompanyIds: req.distributorCompanyIds,
+        contactName: req.contactName,
+        contactEmail: req.contactEmail,
+        contactPhone: req.contactPhone,
       });
       toast.success(
         "Solicitud enviada con éxito. Un administrador debe aprobar la entrada primero.",

@@ -1,4 +1,4 @@
-import { getApiBaseUrl, readErrorMessage } from "@/lib/api";
+import { apiFetch, getApiBaseUrl, readErrorMessage } from "@/lib/api";
 import { getStoredToken } from "@/lib/auth-storage";
 import { redirectToLoginAfterExpired } from "@/lib/session-expired";
 import { ApiError } from "@/types/auth";
@@ -18,6 +18,14 @@ function filenameFromContentDisposition(
   }
   const plainMatch = /filename\s*=\s*"?([^";]+)"?/i.exec(header);
   return plainMatch?.[1]?.trim() || fallback;
+}
+
+export type ReportSettings = {
+  customsInventory: number;
+};
+
+export async function fetchReportSettings(): Promise<ReportSettings> {
+  return apiFetch<ReportSettings>("/api/reports/settings");
 }
 
 /** Descarga un reporte generado por el backend y lo guarda en el navegador. */

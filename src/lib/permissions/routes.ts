@@ -16,6 +16,7 @@ const ROUTE_RESOURCE: Array<{ prefix: string; resource: Resource }> = [
   { prefix: "/commercial-invoices", resource: "commercialInvoices" },
   { prefix: "/commercial-payments", resource: "commercialPayments" },
   { prefix: "/software", resource: "software" },
+  { prefix: "/spare-parts", resource: "spareParts" },
   { prefix: "/technical-services", resource: "technicalServices" },
   { prefix: "/annual-inspections", resource: "annualInspections" },
   { prefix: "/abnormalities", resource: "abnormalities" },

@@ -412,6 +412,51 @@ export function SoftwareFormDialog({
                   </label>
                 </div>
 
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <label className="block">
+                    <FieldLabel>Contacto</FieldLabel>
+                    <input
+                      type="text"
+                      disabled={saving}
+                      maxLength={120}
+                      value={form.contactName}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, contactName: e.target.value }))
+                      }
+                      placeholder="Nombre del contacto"
+                      className={formFieldInputClass}
+                    />
+                  </label>
+                  <label className="block">
+                    <FieldLabel>Email</FieldLabel>
+                    <input
+                      type="email"
+                      disabled={saving}
+                      maxLength={160}
+                      value={form.contactEmail}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, contactEmail: e.target.value }))
+                      }
+                      placeholder="correo@empresa.com"
+                      className={formFieldInputClass}
+                    />
+                  </label>
+                  <label className="block">
+                    <FieldLabel>Teléfono</FieldLabel>
+                    <input
+                      type="tel"
+                      disabled={saving}
+                      maxLength={40}
+                      value={form.contactPhone}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, contactPhone: e.target.value }))
+                      }
+                      placeholder="0414-0000000"
+                      className={formFieldInputClass}
+                    />
+                  </label>
+                </div>
+
                 {!isDistributor && (
                   <div>
                     <FieldLabel>Tipo de desarrollo</FieldLabel>

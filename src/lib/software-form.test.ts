@@ -32,6 +32,9 @@ describe("software-form", () => {
       operatingSystems: ["Windows"],
       developerName: "Saint de Venezuela C.A.",
       developerRif: "J-304018780",
+      contactName: "Ana",
+      contactEmail: "ana@saint.com",
+      contactPhone: "0412",
       external: true,
       distributors: [
         { id: 44, rif: "J-12345678-9", businessName: "Dist Partner 1" },
@@ -44,6 +47,9 @@ describe("software-form", () => {
     expect(form.external).toBe(true);
     expect(form.developerName).toBe("Saint de Venezuela C.A.");
     expect(form.developerRif).toBe("J-304018780");
+    expect(form.contactName).toBe("Ana");
+    expect(form.contactEmail).toBe("ana@saint.com");
+    expect(form.contactPhone).toBe("0412");
     expect(form.programmingLanguages).toEqual(["C#", "SQL"]);
     expect(form.operatingSystems).toEqual(["Windows"]);
     expect(form.distributorCompanyIds).toEqual([44]);
@@ -89,6 +95,9 @@ describe("software-form", () => {
       programmingLanguages: ["C#", " "],
       operatingSystems: ["Windows", "Linux"],
       distributorCompanyIds: [10, 20],
+      contactName: "  Ana  ",
+      contactEmail: "  ana@saint.com  ",
+      contactPhone: "  ",
     });
 
     expect(typeof res).not.toBe("string");
@@ -101,6 +110,9 @@ describe("software-form", () => {
       expect(res.programmingLanguages).toEqual(["C#"]);
       expect(res.operatingSystems).toEqual(["Windows", "Linux"]);
       expect(res.distributorCompanyIds).toEqual([10, 20]);
+      expect(res.contactName).toBe("Ana");
+      expect(res.contactEmail).toBe("ana@saint.com");
+      expect(res.contactPhone).toBeNull();
     }
   });
 });

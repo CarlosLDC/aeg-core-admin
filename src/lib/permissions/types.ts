@@ -32,6 +32,7 @@ export const RESOURCES = [
   "commercialInvoices",
   "commercialPayments",
   "reports",
+  "spareParts",
 ] as const;
 
 export type Resource = (typeof RESOURCES)[number];

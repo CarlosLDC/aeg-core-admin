@@ -11,6 +11,9 @@ export type SoftwareModificationCreateRequest = {
   developerRif?: string | null;
   external?: boolean;
   distributorCompanyIds?: number[];
+  contactName?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
 };
 
 export type SoftwareModificationRequestListItemResponse = {

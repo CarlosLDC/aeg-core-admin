@@ -23,6 +23,7 @@ export const RESOURCE_LABELS: Record<Resource, string> = {
   commercialInvoices: "órdenes",
   commercialPayments: "pagos",
   reports: "reportes SENIAT",
+  spareParts: "repuestos",
 };
 
 export const ACTION_LABELS: Record<Action, string> = {

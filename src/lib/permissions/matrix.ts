@@ -132,6 +132,12 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
   reports: {
     read: ADMIN_ONLY,
   },
+  spareParts: {
+    read: ADMIN_ONLY,
+    create: ADMIN_ONLY,
+    update: ADMIN_ONLY,
+    delete: ADMIN_ONLY,
+  },
 };
 
 /** Roles permitidos para recurso × acción; vacío si la acción no aplica al recurso. */
