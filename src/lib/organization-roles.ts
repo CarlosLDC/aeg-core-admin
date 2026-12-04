@@ -41,7 +41,12 @@ export function organizationRoleFromBranch(branch: {
   distributor?: unknown;
   serviceCenter?: unknown;
 }): BranchOrganizationRole {
-  if (branch.organizationRole) return branch.organizationRole;
+  if (
+    branch.organizationRole === "DISTRIBUTOR" ||
+    branch.organizationRole === "SERVICE_CENTER"
+  ) {
+    return branch.organizationRole;
+  }
   if (branch.distributor) return "DISTRIBUTOR";
   if (branch.serviceCenter) return "SERVICE_CENTER";
   return "NONE";

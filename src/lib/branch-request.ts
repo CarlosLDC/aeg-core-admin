@@ -11,5 +11,9 @@ export function toBranchRequest(values: BranchFormValues): BranchRequest {
     contactPersonName: values.contactPersonName.trim() || undefined,
     phone: values.phone.trim() || undefined,
     email: values.email.trim() || undefined,
+    isClient: values.isClient,
+    isDistributor: values.organizationRole === "DISTRIBUTOR",
+    isServiceCenter: values.organizationRole === "SERVICE_CENTER",
+    organizationRole: values.organizationRole,
   };
 }

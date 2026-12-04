@@ -14,6 +14,15 @@ describe("organizationRoleFromBranch", () => {
     ).toBe("DISTRIBUTOR");
   });
 
+  it("uses the distributor record when the branch flag was cleared", () => {
+    expect(
+      organizationRoleFromBranch({
+        organizationRole: "NONE",
+        distributor: { id: 4, branchId: 2, createdAt: "" },
+      }),
+    ).toBe("DISTRIBUTOR");
+  });
+
   it("falls back to catalog records", () => {
     expect(
       organizationRoleFromBranch({

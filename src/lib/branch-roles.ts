@@ -210,50 +210,58 @@ export async function syncBranchRoles(
       organizationRole: "NONE",
     } satisfies BranchResponse);
 
-  const prevRole = organizationRoleFromBranch(prev);
   const nextRole = roles.organizationRole;
 
   let clientDistributorId = roles.clientDistributorId
     ? Number(roles.clientDistributorId)
     : undefined;
 
-  if (nextRole === "DISTRIBUTOR" && prevRole !== "DISTRIBUTOR") {
-    const createdDist = await createDistributor({
-      branchId,
-      canWriteAnnualInspection,
-    });
-    if (clientDistributorId == null && createdDist?.id != null) {
-      clientDistributorId = createdDist.id;
-    }
-    if (prevRole === "SERVICE_CENTER" && prev.serviceCenter) {
-      await deleteServiceCenter(prev.serviceCenter.id);
-    }
-  } else if (nextRole === "DISTRIBUTOR" && prevRole === "DISTRIBUTOR" && prev.distributor) {
-    if (clientDistributorId == null) {
-      clientDistributorId = prev.distributor.id;
-    }
-    const prevFlag = prev.distributor.canWriteAnnualInspection !== false;
-    if (prevFlag !== canWriteAnnualInspection) {
-      await updateDistributor(prev.distributor.id, {
+  if (
+    prev.distributor &&
+    nextRole !== "DISTRIBUTOR" &&
+    clientDistributorId === prev.distributor.id
+  ) {
+    clientDistributorId = undefined;
+  }
+
+  if (nextRole === "DISTRIBUTOR") {
+    if (!prev.distributor) {
+      const createdDist = await createDistributor({
         branchId,
         canWriteAnnualInspection,
       });
+      if (clientDistributorId == null && createdDist?.id != null) {
+        clientDistributorId = createdDist.id;
+      }
+    } else {
+      if (clientDistributorId == null) {
+        clientDistributorId = prev.distributor.id;
+      }
+      const prevFlag = prev.distributor.canWriteAnnualInspection !== false;
+      if (prevFlag !== canWriteAnnualInspection) {
+        await updateDistributor(prev.distributor.id, {
+          branchId,
+          canWriteAnnualInspection,
+        });
+      }
     }
-  } else if (nextRole !== "DISTRIBUTOR" && prevRole === "DISTRIBUTOR" && prev.distributor) {
-    await deleteDistributor(prev.distributor.id);
-  }
-
-  if (nextRole === "SERVICE_CENTER" && prevRole !== "SERVICE_CENTER") {
-    await createServiceCenter({ branchId });
-    if (prevRole === "DISTRIBUTOR" && prev.distributor) {
+    if (prev.serviceCenter) {
+      await deleteServiceCenter(prev.serviceCenter.id);
+    }
+  } else if (nextRole === "SERVICE_CENTER") {
+    if (!prev.serviceCenter) {
+      await createServiceCenter({ branchId });
+    }
+    if (prev.distributor) {
       await deleteDistributor(prev.distributor.id);
     }
-  } else if (
-    nextRole !== "SERVICE_CENTER" &&
-    prevRole === "SERVICE_CENTER" &&
-    prev.serviceCenter
-  ) {
-    await deleteServiceCenter(prev.serviceCenter.id);
+  } else {
+    if (prev.distributor) {
+      await deleteDistributor(prev.distributor.id);
+    }
+    if (prev.serviceCenter) {
+      await deleteServiceCenter(prev.serviceCenter.id);
+    }
   }
 
   if (roles.isClient && !prev.client) {
