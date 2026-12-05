@@ -1,3 +1,5 @@
+import type { BillingEvaluationResponse } from "@/types/commercial-billing";
+
 export const COMMERCIAL_PAYMENT_METHODS = [
   "BNC",
   "BINANCE",
@@ -10,6 +12,9 @@ export const COMMERCIAL_PAYMENT_METHODS = [
 export type CommercialPaymentMethod =
   (typeof COMMERCIAL_PAYMENT_METHODS)[number];
 
+export const PAYMENT_CURRENCIES = ["USD", "VES"] as const;
+export type PaymentCurrency = (typeof PAYMENT_CURRENCIES)[number];
+
 export type CommercialPaymentResponse = {
   id: number;
   facturaComercialId: number;
@@ -20,12 +25,16 @@ export type CommercialPaymentResponse = {
   metodoBanco: CommercialPaymentMethod;
   referencia: string | null;
   monto: number | null;
+  monedaOriginal?: string | null;
+  montoOriginal?: number | null;
+  tasaCambio?: number | null;
   cuentaDestino: string | null;
   fechaPago?: string | null;
   notas?: string | null;
   registeredById?: number | null;
   registeredByName?: string | null;
   createdAt: string;
+  facturacion?: BillingEvaluationResponse | null;
 };
 
 export type CommercialPaymentRequest = {
@@ -33,6 +42,9 @@ export type CommercialPaymentRequest = {
   metodoBanco: CommercialPaymentMethod;
   referencia?: string | null;
   monto?: number | null;
+  monedaOriginal?: string | null;
+  montoOriginal?: number | null;
+  tasaCambio?: number | null;
   cuentaDestino?: string | null;
   fechaPago?: string | null;
   notas?: string | null;
@@ -44,6 +56,9 @@ export type CommercialPaymentFormValues = {
   metodoBanco: CommercialPaymentMethod;
   referencia: string;
   monto: string;
+  monedaOriginal?: PaymentCurrency;
+  montoOriginal?: string;
+  tasaCambio?: string;
   cuentaDestino: string;
   fechaPago: string;
   notas: string;

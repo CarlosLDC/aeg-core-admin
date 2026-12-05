@@ -81,6 +81,10 @@ export function emptyAuthorizeNewInvoiceForm(
     montoTotal: "",
     facturacionAutomatica: false,
     montoMinimo: "",
+    unidadesMinimas: "",
+    estrategiaFacturacion: "FIFO",
+    notas: "",
+    items: [],
   };
 }
 

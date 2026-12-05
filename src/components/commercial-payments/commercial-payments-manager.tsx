@@ -35,6 +35,7 @@ import {
   canModifyCommercialPaymentRecord,
 } from "@/lib/api-permissions";
 import { formatCommercialInvoiceTitle } from "@/lib/commercial-invoice-form";
+import { billingEmissionMessage } from "@/lib/commercial-billing";
 import { fetchCommercialInvoices } from "@/lib/commercial-invoices-api";
 import {
   COMMERCIAL_PAYMENT_METHOD_LABELS,
@@ -289,17 +290,25 @@ export function CommercialPaymentsManager() {
     try {
       if (dialog === "create") {
         const created = await createCommercialPayment(bodyOrError);
-        toast.success("Pago comercial registrado.", {
-          href: commercialPaymentPath(created.id),
-        });
+        const emission = billingEmissionMessage(created.facturacion?.seriales ?? []);
+        toast.success(
+          emission
+            ? `Pago comercial registrado. ${emission}`
+            : "Pago comercial registrado.",
+          { href: commercialPaymentPath(created.id) },
+        );
         closeDialog();
         router.push(commercialPaymentPath(created.id));
         return;
       } else if (selected) {
-        await updateCommercialPayment(selected.id, bodyOrError);
-        toast.success("Pago comercial actualizado.", {
-          href: commercialPaymentPath(selected.id),
-        });
+        const updated = await updateCommercialPayment(selected.id, bodyOrError);
+        const emission = billingEmissionMessage(updated.facturacion?.seriales ?? []);
+        toast.success(
+          emission
+            ? `Pago comercial actualizado. ${emission}`
+            : "Pago comercial actualizado.",
+          { href: commercialPaymentPath(selected.id) },
+        );
       }
       closeDialog();
       await reloadPayments();

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { parsePaymentAmount } from "@/lib/commercial-payment-form";
-import { COMMERCIAL_PAYMENT_METHODS } from "@/types/commercial-payment";
+import {
+  COMMERCIAL_PAYMENT_METHODS,
+  PAYMENT_CURRENCIES,
+} from "@/types/commercial-payment";
 
 export const commercialPaymentFormSchema = z.object({
   facturaComercialId: z
@@ -24,6 +27,22 @@ export const commercialPaymentFormSchema = z.object({
       (value) => parsePaymentAmount(value) !== "invalid",
       "Ingresa un monto numérico mayor o igual a 0.",
     ),
+  monedaOriginal: z.enum(PAYMENT_CURRENCIES).optional(),
+  montoOriginal: z
+    .string()
+    .optional()
+    .refine(
+      (value) => !value || parsePaymentAmount(value) !== "invalid",
+      "Ingresa un monto en bolívares válido.",
+    ),
+  tasaCambio: z
+    .string()
+    .optional()
+    .refine((value) => {
+      if (!value?.trim()) return true;
+      const parsed = parsePaymentAmount(value);
+      return parsed !== "invalid" && parsed != null && parsed > 0;
+    }, "La tasa debe ser mayor a 0."),
   cuentaDestino: z
     .string()
     .trim()

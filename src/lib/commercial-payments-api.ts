@@ -55,6 +55,9 @@ export function getCommercialPaymentsErrorMessage(
       return "No tienes permiso para gestionar pagos comerciales.";
     }
     if (error.status === 404) return "Pago comercial no encontrado.";
+    if (error.status === 409) {
+      return error.message || "Este pago respalda facturas emitidas y no puede reducirse ni eliminarse.";
+    }
     if (error.status === 400) {
       return error.message || "Datos del pago comercial no válidos.";
     }

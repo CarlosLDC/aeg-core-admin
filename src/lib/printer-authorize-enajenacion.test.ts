@@ -91,6 +91,10 @@ describe("printer-authorize-enajenacion", () => {
       montoTotal: "",
       facturacionAutomatica: false,
       montoMinimo: "",
+      unidadesMinimas: "",
+      estrategiaFacturacion: "FIFO",
+      notas: "",
+      items: [],
     });
     expect(emptyAuthorizeNewInvoiceForm(null)).toEqual({
       numeroFactura: "",
@@ -100,6 +104,10 @@ describe("printer-authorize-enajenacion", () => {
       montoTotal: "",
       facturacionAutomatica: false,
       montoMinimo: "",
+      unidadesMinimas: "",
+      estrategiaFacturacion: "FIFO",
+      notas: "",
+      items: [],
     });
   });
 
@@ -180,9 +188,13 @@ describe("printer-authorize-enajenacion", () => {
           montoTotal: "950.25",
           facturacionAutomatica: false,
           montoMinimo: "",
+          unidadesMinimas: "",
+          estrategiaFacturacion: "FIFO",
+          notas: "",
+          items: [],
         },
       }),
-    ).toEqual({
+    ).toMatchObject({
       creditInstallments: 3,
       finalSalePrice: null,
       newCommercialInvoice: {

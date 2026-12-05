@@ -14,6 +14,7 @@ const ANNUAL_INSPECTION_WRITE = [
 ] as const;
 const TECHNICAL_SERVICE_WRITE = ["ADMIN", "TECHNICIAN", "SERVICE_CENTER"] as const;
 const COMMERCIAL = ["ADMIN", "FINANCE"] as const;
+const COMMERCIAL_READ = ["ADMIN", "FINANCE", "SUPPORT"] as const;
 const TOOLS_READ = [
   "ADMIN",
   "DISTRIBUTOR",
@@ -118,7 +119,7 @@ export const PERMISSION_MATRIX: PermissionMatrix = {
     delete: ADMIN_ONLY,
   },
   commercialInvoices: {
-    read: COMMERCIAL,
+    read: COMMERCIAL_READ,
     create: COMMERCIAL,
     update: COMMERCIAL,
     delete: COMMERCIAL,

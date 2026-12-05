@@ -43,9 +43,9 @@ import {
 import {
   completeCommercialInvoice,
   createCommercialInvoice,
-  enableAutomaticBillingFromForm,
   getCommercialInvoicesErrorMessage,
 } from "@/lib/commercial-invoices-api";
+import { billingEmissionMessage } from "@/lib/commercial-billing";
 import { toCommercialPaymentRequest } from "@/lib/commercial-payment-form";
 import {
   createCommercialPayment,
@@ -246,9 +246,13 @@ export function FinanceDashboard() {
     setPaymentFormError(null);
     try {
       const created = await createCommercialPayment(bodyOrError);
-      toast.success("Pago comercial registrado.", {
-        href: commercialPaymentPath(created.id),
-      });
+      const emission = billingEmissionMessage(created.facturacion?.seriales ?? []);
+      toast.success(
+        emission
+          ? `Pago registrado. ${emission}`
+          : "Pago comercial registrado.",
+        { href: commercialPaymentPath(created.id) },
+      );
       setPaymentDialogOpen(false);
       router.push(commercialPaymentPath(created.id));
       return;
@@ -262,7 +266,9 @@ export function FinanceDashboard() {
   }
 
   async function handleInvoiceSubmit(values: CommercialInvoiceFormValues) {
-    const bodyOrError = toCommercialInvoiceRequest(values);
+    const bodyOrError = toCommercialInvoiceRequest(values, {
+      includeItems: true,
+    });
     if (typeof bodyOrError === "string") {
       setInvoiceFormError(bodyOrError);
       return;
@@ -272,15 +278,6 @@ export function FinanceDashboard() {
     setInvoiceFormError(null);
     try {
       const created = await createCommercialInvoice(bodyOrError);
-      if (values.facturacionAutomatica) {
-        try {
-          await enableAutomaticBillingFromForm(created.id, values);
-        } catch (billingErr) {
-          toast.error(
-            `La orden se creó, pero no se activó la facturación por seriales. ${getCommercialInvoicesErrorMessage(billingErr)}`,
-          );
-        }
-      }
       toast.success(
         `Orden ${formatCommercialInvoiceTitle(created)} creada.`,
         { href: commercialInvoicePath(created.id) },

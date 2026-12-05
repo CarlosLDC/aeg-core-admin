@@ -1,3 +1,5 @@
+import type { CommercialInvoiceItemRequest } from "@/types/commercial-billing";
+
 export const COMMERCIAL_INVOICE_MODALITIES = [
   "VENTA",
   "CONSIGNACION",
@@ -20,6 +22,20 @@ export const COMMERCIAL_INVOICE_COLLECTION_STATUSES = [
 export type CommercialInvoiceCollectionStatus =
   (typeof COMMERCIAL_INVOICE_COLLECTION_STATUSES)[number];
 
+export const BILLING_STRATEGIES = ["FIFO", "GREEDY"] as const;
+export type BillingStrategy = (typeof BILLING_STRATEGIES)[number];
+
+export const ORDER_OPERATIONAL_STAGES = [
+  "BORRADOR",
+  "ESPERANDO_PAGO_MINIMO",
+  "LISTA_DESPACHO",
+  "EN_COBRANZA",
+  "POR_NUMERAR",
+  "COMPLETADA",
+] as const;
+
+export type OrderOperationalStage = (typeof ORDER_OPERATIONAL_STAGES)[number];
+
 export type CommercialInvoiceResponse = {
   id: number;
   numeroFactura: string | null;
@@ -39,6 +55,20 @@ export type CommercialInvoiceResponse = {
   completada?: boolean;
   facturacionAutomatica?: boolean;
   montoMinimo?: number | null;
+  unidadesMinimas?: number | null;
+  estrategiaFacturacion?: BillingStrategy | null;
+  notas?: string | null;
+  unidadesTotales?: number;
+  unidadesDespachadas?: number;
+  unidadesFacturadas?: number;
+  unidadesEnConsignacion?: number;
+  montoFacturado?: number;
+  saldoPorFacturar?: number;
+  minimoCubierto?: boolean;
+  puedeDespachar?: boolean;
+  facturasEmitidasCount?: number;
+  facturasSinNumeroCount?: number;
+  etapaOperativa?: OrderOperationalStage;
 };
 
 export type CommercialInvoiceCompleteRequest = {
@@ -50,9 +80,21 @@ export type CommercialInvoiceCompleteRequest = {
 export type CommercialInvoiceRequest = {
   numeroFactura?: string | null;
   empresaId: number;
-  modalidad: CommercialInvoiceModality;
-  estadoCobro: CommercialInvoiceCollectionStatus;
+  modalidad?: CommercialInvoiceModality;
+  estadoCobro?: CommercialInvoiceCollectionStatus;
   montoTotal?: number | null;
+  montoMinimo?: number | null;
+  unidadesMinimas?: number | null;
+  facturacionAutomatica?: boolean;
+  estrategiaFacturacion?: BillingStrategy;
+  notas?: string | null;
+  items?: CommercialInvoiceItemRequest[];
+};
+
+export type CommercialInvoiceFormItemRow = {
+  modeloId: string;
+  cantidad: string;
+  precioUnitario: string;
 };
 
 export type CommercialInvoiceFormValues = {
@@ -63,6 +105,10 @@ export type CommercialInvoiceFormValues = {
   montoTotal: string;
   facturacionAutomatica: boolean;
   montoMinimo: string;
+  unidadesMinimas: string;
+  estrategiaFacturacion: BillingStrategy;
+  notas: string;
+  items: CommercialInvoiceFormItemRow[];
 };
 
 export type CommercialInvoicePrintersRequest = {

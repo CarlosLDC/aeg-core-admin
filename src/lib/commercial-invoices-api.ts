@@ -7,6 +7,7 @@ import type {
   BillingEvaluationResponse,
   CommercialInvoiceItemRequest,
   CommercialInvoiceItemResponse,
+  DispatchablePrinterResponse,
   DispatchGuideRequest,
   DispatchGuideResponse,
   EmittedInvoiceNumberRequest,
@@ -105,16 +106,28 @@ export async function updateAutomaticBilling(
 
 export async function enableAutomaticBillingFromForm(
   invoiceId: number,
-  values: Pick<CommercialInvoiceFormValues, "facturacionAutomatica" | "montoMinimo">,
+  values: Pick<
+    CommercialInvoiceFormValues,
+    "facturacionAutomatica" | "montoMinimo" | "unidadesMinimas" | "estrategiaFacturacion"
+  >,
 ): Promise<void> {
   if (!values.facturacionAutomatica) return;
   const parsed = parseInvoiceAmount(values.montoMinimo);
   if (parsed === "invalid") {
     throw new Error("El monto mínimo debe ser un número mayor o igual a 0.");
   }
-  const body: AutomaticBillingRequest = { enabled: true };
+  const body: AutomaticBillingRequest = {
+    enabled: true,
+    estrategiaFacturacion: values.estrategiaFacturacion,
+  };
   if (parsed != null) {
     body.montoMinimo = parsed;
+  }
+  const parsedUnits = values.unidadesMinimas?.trim()
+    ? Number(values.unidadesMinimas.trim())
+    : null;
+  if (parsedUnits != null && Number.isInteger(parsedUnits) && parsedUnits >= 0) {
+    body.unidadesMinimas = parsedUnits;
   }
   await updateAutomaticBilling(invoiceId, body);
 }
@@ -133,6 +146,21 @@ export async function createCommercialInvoiceItem(
     method: "POST",
     body: JSON.stringify(body),
   });
+}
+
+export async function deleteCommercialInvoiceItem(
+  id: number,
+  itemId: number,
+): Promise<void> {
+  return apiFetch<void>(`${BASE}/${id}/items/${itemId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function fetchAvailablePrintersForOrder(
+  id: number,
+): Promise<DispatchablePrinterResponse[]> {
+  return apiFetch<DispatchablePrinterResponse[]>(`${BASE}/${id}/available-printers`);
 }
 
 export async function fetchDispatchGuides(
@@ -183,9 +211,12 @@ export function getCommercialInvoicesErrorMessage(
 ): string {
   if (error instanceof ApiError) {
     if (error.status === 403) {
-      return "No tienes permiso para gestionar órdenes.";
+      return error.message || "No tienes permiso para realizar esta acción en órdenes.";
     }
     if (error.status === 404) return "Orden no encontrada.";
+    if (error.status === 409) {
+      return error.message || "Esta operación no puede completarse por conflicto con el estado actual.";
+    }
     if (error.status === 400) {
       return error.message || "Datos de la orden no válidos.";
     }

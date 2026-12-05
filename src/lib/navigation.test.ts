@@ -142,6 +142,12 @@ describe("navSectionsForRole", () => {
     ]);
   });
 
+  it("shows Órdenes (not Pagos) for SUPPORT role", () => {
+    const supportHrefs = navItemsForRole("SUPPORT").map((item) => item.href);
+    expect(supportHrefs).toContain("/commercial-invoices");
+    expect(supportHrefs).not.toContain("/commercial-payments");
+  });
+
   it("hides panel navigation from service center technicians except Tools", () => {
     expect(navItemsForRole("TECHNICIAN")).toEqual([
       expect.objectContaining({ href: "/tools" }),

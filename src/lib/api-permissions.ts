@@ -217,3 +217,13 @@ export function canModifyCommercialPaymentRecord(role: Role): boolean {
 export function canDeleteCommercialPaymentRecord(role: Role): boolean {
   return can(role, "commercialPayments", "delete");
 }
+
+/** Crear guías de despacho eligiendo seriales físicos: Soporte y Admin. */
+export function canCreateDispatchGuide(role: Role): boolean {
+  return role === "ADMIN" || role === "SUPPORT";
+}
+
+/** Numerar facturas emitidas (N° factura, N° control, tasa BCV): Finanzas y Admin. */
+export function canNumberEmittedInvoice(role: Role): boolean {
+  return role === "ADMIN" || role === "FINANCE";
+}

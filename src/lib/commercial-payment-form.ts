@@ -5,6 +5,7 @@ import {
   type CommercialPaymentMethod,
   type CommercialPaymentRequest,
   type CommercialPaymentResponse,
+  type PaymentCurrency,
 } from "@/types/commercial-payment";
 
 export const COMMERCIAL_PAYMENT_METHOD_LABELS: Record<
@@ -25,9 +26,12 @@ export function emptyCommercialPaymentForm(
   return {
     facturaComercialId:
       defaultInvoiceId != null ? String(defaultInvoiceId) : "",
-    metodoBanco: "BNC",
+    metodoBanco: "ZELLE",
     referencia: "",
     monto: "",
+    monedaOriginal: "USD",
+    montoOriginal: "",
+    tasaCambio: "",
     cuentaDestino: "",
     fechaPago: todayIsoDate(),
     notas: "",
@@ -40,6 +44,8 @@ export function commercialPaymentToFormValues(
   const fechaPago =
     payment.fechaPago?.trim() ||
     (payment.createdAt ? payment.createdAt.slice(0, 10) : todayIsoDate());
+  const moneda: PaymentCurrency =
+    payment.monedaOriginal?.toUpperCase() === "VES" ? "VES" : "USD";
   return {
     facturaComercialId: String(payment.facturaComercialId),
     metodoBanco: COMMERCIAL_PAYMENT_METHODS.includes(payment.metodoBanco)
@@ -47,14 +53,18 @@ export function commercialPaymentToFormValues(
       : "OTRO",
     referencia: payment.referencia ?? "",
     monto: payment.monto != null ? String(payment.monto) : "",
+    monedaOriginal: moneda,
+    montoOriginal:
+      payment.montoOriginal != null ? String(payment.montoOriginal) : "",
+    tasaCambio: payment.tasaCambio != null ? String(payment.tasaCambio) : "",
     cuentaDestino: payment.cuentaDestino ?? "",
     fechaPago,
     notas: payment.notas ?? "",
   };
 }
 
-function trimToNull(value: string): string | null {
-  const trimmed = value.trim();
+function trimToNull(value: string | undefined): string | null {
+  const trimmed = (value ?? "").trim();
   return trimmed.length > 0 ? trimmed : null;
 }
 
@@ -74,6 +84,23 @@ export function toCommercialPaymentRequest(
   const parsedMonto = parsePaymentAmount(values.monto);
   if (parsedMonto === "invalid") {
     return "El monto debe ser un número mayor o igual a 0.";
+  }
+
+  const currency = values.monedaOriginal === "VES" ? "VES" : "USD";
+  let parsedMontoOriginal: number | null | undefined;
+  let parsedTasaCambio: number | null | undefined;
+
+  if (currency === "VES") {
+    const mo = parsePaymentAmount(values.montoOriginal ?? "");
+    if (mo === "invalid") {
+      return "El monto en bolívares debe ser un número válido.";
+    }
+    const tc = parsePaymentAmount(values.tasaCambio ?? "");
+    if (tc === "invalid" || (tc != null && tc <= 0)) {
+      return "La tasa de cambio debe ser mayor a 0.";
+    }
+    parsedMontoOriginal = mo;
+    parsedTasaCambio = tc;
   }
 
   const referencia = trimToNull(values.referencia);
@@ -100,6 +127,13 @@ export function toCommercialPaymentRequest(
     metodoBanco: values.metodoBanco,
     referencia,
     monto: parsedMonto,
+    ...(currency === "VES"
+      ? {
+          monedaOriginal: "VES",
+          montoOriginal: parsedMontoOriginal ?? null,
+          tasaCambio: parsedTasaCambio ?? null,
+        }
+      : {}),
     cuentaDestino,
     fechaPago,
     notas,

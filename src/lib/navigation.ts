@@ -108,7 +108,7 @@ export const navSections: NavSection[] = [
         title: "Órdenes",
         href: "/commercial-invoices",
         icon: ReceiptText,
-        roles: ["ADMIN", "FINANCE"],
+        roles: ["ADMIN", "FINANCE", "SUPPORT"],
       },
       {
         title: "Pagos",

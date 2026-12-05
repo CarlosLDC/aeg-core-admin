@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   canAssignPrinterSoftware,
+  canCreateDispatchGuide,
   canDisposePrinterRecord,
   canModifyPrinterRecord,
   canDeletePrinterRecord,
+  canNumberEmittedInvoice,
 } from "@/lib/api-permissions";
 import { can } from "@/lib/permissions/can";
 
@@ -40,5 +42,15 @@ describe("printer update permissions", () => {
     expect(can("DISTRIBUTOR", "software", "read")).toBe(true);
     expect(can("ADMIN", "software", "read")).toBe(true);
     expect(can("DISTRIBUTOR", "software", "create")).toBe(false);
+  });
+
+  it("separates dispatch guide creation (SUPPORT/ADMIN) from invoice numbering (FINANCE/ADMIN)", () => {
+    expect(canCreateDispatchGuide("SUPPORT")).toBe(true);
+    expect(canCreateDispatchGuide("ADMIN")).toBe(true);
+    expect(canCreateDispatchGuide("FINANCE")).toBe(false);
+
+    expect(canNumberEmittedInvoice("FINANCE")).toBe(true);
+    expect(canNumberEmittedInvoice("ADMIN")).toBe(true);
+    expect(canNumberEmittedInvoice("SUPPORT")).toBe(false);
   });
 });

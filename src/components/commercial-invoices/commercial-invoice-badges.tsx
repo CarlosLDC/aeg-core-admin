@@ -1,12 +1,17 @@
 import { ClipboardCheck } from "lucide-react";
 import {
+  BILLING_STRATEGY_LABELS,
   COMMERCIAL_INVOICE_COLLECTION_STATUS_LABELS,
   COMMERCIAL_INVOICE_MODALITY_LABELS,
+  ORDER_STAGE_LABELS,
+  ORDER_STAGE_OWNER,
 } from "@/lib/commercial-invoice-form";
 import { cn } from "@/lib/utils";
 import type {
+  BillingStrategy,
   CommercialInvoiceCollectionStatus,
   CommercialInvoiceModality,
+  OrderOperationalStage,
 } from "@/types/commercial-invoice";
 
 const MODALITY_STYLES: Record<CommercialInvoiceModality, string> = {
@@ -39,6 +44,67 @@ const COLLECTION_STATUS_STYLES: Record<
   SIN_CARGO:
     "border-border bg-foreground/5 text-muted",
 };
+
+const STAGE_STYLES: Record<OrderOperationalStage, string> = {
+  BORRADOR:
+    "border-border bg-foreground/5 text-muted",
+  ESPERANDO_PAGO_MINIMO:
+    "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200",
+  LISTA_DESPACHO:
+    "border-violet-500/35 bg-violet-500/12 text-violet-800 dark:text-violet-200",
+  EN_COBRANZA:
+    "border-sky-500/30 bg-sky-500/10 text-sky-800 dark:text-sky-200",
+  POR_NUMERAR:
+    "border-orange-500/35 bg-orange-500/10 text-orange-800 dark:text-orange-200",
+  COMPLETADA:
+    "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200",
+};
+
+export function OrderOperationalStageBadge({
+  stage,
+  showOwner = false,
+}: {
+  stage: OrderOperationalStage;
+  showOwner?: boolean;
+}) {
+  const owner = ORDER_STAGE_OWNER[stage];
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <span
+        className={cn(
+          "inline-flex shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium",
+          STAGE_STYLES[stage] ?? STAGE_STYLES.BORRADOR,
+        )}
+      >
+        {ORDER_STAGE_LABELS[stage] ?? stage}
+      </span>
+      {showOwner && owner ? (
+        <span
+          className={cn(
+            "inline-flex shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium",
+            owner === "Soporte"
+              ? "bg-violet-500/10 text-violet-700 dark:text-violet-300"
+              : "bg-foreground/[0.06] text-muted",
+          )}
+        >
+          {owner}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+export function BillingStrategyBadge({
+  strategy,
+}: {
+  strategy: BillingStrategy;
+}) {
+  return (
+    <span className="inline-flex shrink-0 whitespace-nowrap rounded-full border border-border bg-foreground/[0.04] px-2.5 py-0.5 text-xs font-medium text-card-foreground">
+      {BILLING_STRATEGY_LABELS[strategy] ?? strategy}
+    </span>
+  );
+}
 
 export function CommercialInvoiceModalityBadge({
   modality,
@@ -84,8 +150,8 @@ export function CommercialInvoiceCompletionBadge({
     <span
       title={
         completed
-          ? "La orden tiene número, empresa y monto total completos."
-          : "Faltan datos por completar (número de orden, monto total o empresa)."
+          ? "La orden tiene sus datos principales completos."
+          : "Faltan datos por completar en esta orden."
       }
       className={cn(
         "inline-flex shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium cursor-help",
@@ -105,7 +171,6 @@ type CommercialInvoiceCompleteActionButtonProps = {
   className?: string;
 };
 
-/** Botón de acción rápida ("Completar") con el mismo estilo de "Asignar" y "Enajenar". */
 export function CommercialInvoiceCompleteActionButton({
   onClick,
   size = "sm",

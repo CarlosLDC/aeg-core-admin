@@ -106,6 +106,9 @@ describe("route permissions", () => {
     expect(canAccessRoute("FINANCE", "/")).toBe(true);
     expect(canAccessRoute("FINANCE", "/commercial-invoices")).toBe(true);
     expect(canAccessRoute("FINANCE", "/commercial-payments")).toBe(true);
+    expect(canAccessRoute("SUPPORT", "/commercial-invoices")).toBe(true);
+    expect(canAccessRoute("SUPPORT", "/commercial-invoices/42")).toBe(true);
+    expect(canAccessRoute("SUPPORT", "/commercial-payments")).toBe(false);
     expect(canAccessRoute("FINANCE", "/branches")).toBe(true);
     expect(canAccessRoute("FINANCE", "/branches/99")).toBe(true);
     expect(canAccessRoute("FINANCE", "/printers")).toBe(true);

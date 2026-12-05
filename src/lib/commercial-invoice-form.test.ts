@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   commercialInvoiceToFormValues,
+  computeOrderItemsSummary,
   emptyCommercialInvoiceForm,
+  estimateMinimumAmountFromUnits,
   formatCommercialInvoiceTitle,
   getCommercialInvoiceMissingFields,
   isCommercialInvoiceCompleted,
+  resolveOrderStage,
   toCommercialInvoiceRequest,
 } from "./commercial-invoice-form";
 
 describe("commercial-invoice-form", () => {
-  it("formats invoice title with invoice number or id fallback", () => {
+  it("formats invoice title with invoice number or order id fallback", () => {
     expect(
       formatCommercialInvoiceTitle({
         id: 7,
@@ -21,91 +24,78 @@ describe("commercial-invoice-form", () => {
         id: 7,
         numeroFactura: null,
       }),
-    ).toBe("Sin número");
+    ).toBe("Orden #7");
   });
 
-  it("maps form values with required and optional fields", () => {
+  it("maps form values with defaults, strategy, minimum and inline items", () => {
     const empty = emptyCommercialInvoiceForm();
     expect(empty.modalidad).toBe("VENTA");
-    expect(empty.estadoCobro).toBe("PAGADO");
-    expect(empty.montoTotal).toBe("");
+    expect(empty.estadoCobro).toBe("PENDIENTE_PAGO");
+    expect(empty.facturacionAutomatica).toBe(true);
+    expect(empty.estrategiaFacturacion).toBe("FIFO");
+    expect(empty.items).toHaveLength(1);
 
-    const req = toCommercialInvoiceRequest({
-      numeroFactura: "  FAC-2026-01 ",
-      empresaId: " 5 ",
-      modalidad: "CONSIGNACION",
-      estadoCobro: "PAGO_PARCIAL",
-      montoTotal: "900.5",
-      facturacionAutomatica: false,
-      montoMinimo: "",
-    });
-
-    expect(req).toEqual({
-      numeroFactura: "FAC-2026-01",
-      empresaId: 5,
-      modalidad: "CONSIGNACION",
-      estadoCobro: "PAGO_PARCIAL",
-      montoTotal: 900.5,
-    });
-
-    const reqNoAmount = toCommercialInvoiceRequest({
-      numeroFactura: "FAC-2026-02",
-      empresaId: "5",
-      modalidad: "VENTA",
-      estadoCobro: "PAGADO",
-      montoTotal: "  ",
-      facturacionAutomatica: false,
-      montoMinimo: "",
-    });
-    expect(reqNoAmount).toEqual({
-      numeroFactura: "FAC-2026-02",
-      empresaId: 5,
-      modalidad: "VENTA",
-      estadoCobro: "PAGADO",
-      montoTotal: null,
-    });
-  });
-
-  it("allows an order without number and validates empresa and amount", () => {
-    expect(
-      toCommercialInvoiceRequest({
+    const req = toCommercialInvoiceRequest(
+      {
         numeroFactura: "",
         empresaId: "5",
         modalidad: "VENTA",
-        estadoCobro: "PAGADO",
+        estadoCobro: "PENDIENTE_PAGO",
         montoTotal: "",
-        facturacionAutomatica: false,
+        facturacionAutomatica: true,
         montoMinimo: "",
-      }),
-    ).toMatchObject({
+        unidadesMinimas: "2",
+        estrategiaFacturacion: "GREEDY",
+        notas: "  Entrega parcial  ",
+        items: [{ modeloId: "10", cantidad: "4", precioUnitario: "1000" }],
+      },
+      { includeItems: true },
+    );
+
+    expect(req).toEqual({
       numeroFactura: null,
       empresaId: 5,
-      montoTotal: null,
+      modalidad: "VENTA",
+      estadoCobro: "PENDIENTE_PAGO",
+      montoTotal: 4000,
+      montoMinimo: null,
+      unidadesMinimas: 2,
+      facturacionAutomatica: true,
+      estrategiaFacturacion: "GREEDY",
+      notas: "Entrega parcial",
+      items: [{ modeloId: 10, cantidad: 4, precioUnitario: 1000 }],
     });
+  });
 
+  it("validates empresa, amount and minimum units", () => {
+    const base = emptyCommercialInvoiceForm();
+    expect(toCommercialInvoiceRequest({ ...base, empresaId: "" })).toMatch(
+      /empresa es obligatoria/i,
+    );
     expect(
-      toCommercialInvoiceRequest({
-        numeroFactura: "FAC-001",
-        empresaId: "",
-        modalidad: "VENTA",
-        estadoCobro: "PAGADO",
-        montoTotal: "",
-        facturacionAutomatica: false,
-        montoMinimo: "",
-      }),
-    ).toMatch(/empresa es obligatoria/i);
-
-    expect(
-      toCommercialInvoiceRequest({
-        numeroFactura: "FAC-001",
-        empresaId: "5",
-        modalidad: "VENTA",
-        estadoCobro: "PAGADO",
-        montoTotal: "-10",
-        facturacionAutomatica: false,
-        montoMinimo: "",
-      }),
+      toCommercialInvoiceRequest({ ...base, empresaId: "5", montoTotal: "-10" }),
     ).toMatch(/monto total debe ser/i);
+    expect(
+      toCommercialInvoiceRequest({
+        ...base,
+        empresaId: "5",
+        unidadesMinimas: "-1",
+      }),
+    ).toMatch(/unidades mínimas/i);
+  });
+
+  it("computes items summary and estimates minimum USD from minimum units", () => {
+    const rows = [
+      { modeloId: "1", cantidad: "2", precioUnitario: "1000" },
+      { modeloId: "2", cantidad: "2", precioUnitario: "500" },
+    ];
+    expect(computeOrderItemsSummary(rows)).toEqual({
+      totalUnits: 4,
+      totalAmount: 3000,
+      validCount: 2,
+    });
+    expect(estimateMinimumAmountFromUnits(rows, "2")).toBe(1000);
+    expect(estimateMinimumAmountFromUnits(rows, "3")).toBe(2000);
   });
 
   it("hydrates form values from response", () => {
@@ -127,6 +117,9 @@ describe("commercial-invoice-form", () => {
       printerCount: 2,
       facturacionAutomatica: true,
       montoMinimo: 250,
+      unidadesMinimas: 2,
+      estrategiaFacturacion: "GREEDY",
+      notas: "Acuerdo especial",
     });
 
     expect(values).toEqual({
@@ -137,54 +130,41 @@ describe("commercial-invoice-form", () => {
       montoTotal: "1200",
       facturacionAutomatica: true,
       montoMinimo: "250",
+      unidadesMinimas: "2",
+      estrategiaFacturacion: "GREEDY",
+      notas: "Acuerdo especial",
+      items: [],
     });
   });
 
+  it("resolves operational stage cleanly", () => {
+    expect(
+      resolveOrderStage({
+        unidadesTotales: 4,
+        unidadesDespachadas: 0,
+        montoMinimo: 2000,
+        paidAmountTotal: 500,
+      }),
+    ).toBe("ESPERANDO_PAGO_MINIMO");
+
+    expect(
+      resolveOrderStage({
+        unidadesTotales: 4,
+        unidadesDespachadas: 0,
+        montoMinimo: 2000,
+        paidAmountTotal: 2000,
+        puedeDespachar: true,
+      }),
+    ).toBe("LISTA_DESPACHO");
+  });
+
   it("derives completion status and identifies missing fields", () => {
-    expect(
-      isCommercialInvoiceCompleted({
-        completada: false,
-        numeroFactura: "FAC-001",
-        montoTotal: 100,
-        empresaId: 1,
-      }),
-    ).toBe(false);
-
-    expect(
-      isCommercialInvoiceCompleted({
-        numeroFactura: "FAC-001",
-        montoTotal: 0,
-        empresaId: 1,
-      }),
-    ).toBe(true);
-
-    expect(
-      isCommercialInvoiceCompleted({
-        numeroFactura: null,
-        montoTotal: 500,
-        empresaId: 1,
-      }),
-    ).toBe(false);
-
-    expect(
-      getCommercialInvoiceMissingFields({
-        numeroFactura: " ",
-        montoTotal: null,
-        empresaId: 5,
-      }),
-    ).toEqual({
-      missingNumeroFactura: true,
-      missingMontoTotal: true,
-      missingEmpresa: false,
-    });
-
     expect(
       isCommercialInvoiceCompleted({
         facturacionAutomatica: true,
         numeroFactura: null,
         montoTotal: 500,
         empresaId: 1,
-        completada: false,
       }),
     ).toBe(true);
 

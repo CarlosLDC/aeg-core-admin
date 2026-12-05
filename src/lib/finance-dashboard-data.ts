@@ -277,6 +277,7 @@ export function buildFinanceDashboardMetrics(input: {
   let totalPendingBalance = 0;
   let unpricedPendingCount = 0;
   let missingNumberPendingCount = 0;
+  let unnumberedEmittedInvoicesCount = 0;
   let toInvoiceCount = 0;
   let overdue30Count = 0;
 
@@ -295,6 +296,7 @@ export function buildFinanceDashboardMetrics(input: {
   }
 
   for (const invoice of invoices) {
+    unnumberedEmittedInvoicesCount += invoice.facturasSinNumeroCount ?? 0;
     const remaining = resolveKnownRemaining(invoice);
     const bucket = breakdownMap.get(invoice.estadoCobro);
     if (bucket) {
@@ -323,7 +325,7 @@ export function buildFinanceDashboardMetrics(input: {
 
     const contact = resolveCompanyContact(companyId, branchesByCompanyId);
     const ageDays = resolveAgeDays(invoice.createdAt, now);
-    const missingNumber = !invoice.numeroFactura?.trim();
+    const missingNumber = !invoice.facturacionAutomatica && !invoice.numeroFactura?.trim();
     const missingAmount = invoice.montoTotal == null;
     const paidPct =
       invoice.montoTotal != null && invoice.montoTotal > 0
@@ -551,6 +553,16 @@ export function buildFinanceDashboardMetrics(input: {
   }
 
   const alerts: FinanceFollowUpAlert[] = [];
+  if (unnumberedEmittedInvoicesCount > 0) {
+    alerts.push({
+      id: "unnumbered-emitted",
+      title: `${unnumberedEmittedInvoicesCount} ${unnumberedEmittedInvoicesCount === 1 ? "factura SENIAT por numerar" : "facturas SENIAT por numerar"}`,
+      description: "Asigna el N° de factura y N° de control en las órdenes con facturas emitidas.",
+      count: unnumberedEmittedInvoicesCount,
+      href: "/commercial-invoices?etapa=POR_NUMERAR",
+      tone: "amber",
+    });
+  }
   if (overdue30Count > 0) {
     alerts.push({
       id: "overdue-30",
